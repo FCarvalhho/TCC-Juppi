@@ -1,0 +1,12 @@
+package com.Juppi.serve.comum.dominio;
+
+public enum CodigoErro {
+    ENTRADA_INVALIDA,
+    NAO_ENCONTRADO,
+    ACESSO_NEGADO,
+    CONFLITO,
+    CREDENCIAIS_INVALIDAS,
+    EMAIL_NAO_CONFIRMADO,
+    SERVICO_INDISPONIVEL,
+    FALHA_INTERNA
+}
