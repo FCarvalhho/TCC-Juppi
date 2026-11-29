@@ -1,19 +1,63 @@
 spring:
+  config:
+    import: "optional:file:./.env[.properties]"
+
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+
   application:
-    name: serve
+    name: juppi-api
+
   datasource:
-    url: jdbc:postgresql://localhost:5432/postgres
-    username: postgres
-    password: postgres
+    url: ${JUPPI_MVP_DB_URL:jdbc:postgresql://127.0.0.1:5434/juppi_mvp}
+    username: ${JUPPI_MVP_DB_USER:juppi_mvp}
+    password: ${JUPPI_MVP_DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
 
-  jpa:
-    hibernate:
-      ddl-auto: update
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-    show-sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+
+  sql:
+    init:
+      mode: never
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
 
 server:
-  port: 8081
+  port: ${SERVER_PORT:8082}
+
+juppi:
+  admin:
+    inicializar: ${JUPPI_ADMIN_INICIALIZAR:false}
+  geoapify:
+    chave: ${JUPPI_GEOAPIFY_API_KEY:}
+  autenticacao:
+    horas-sessao: ${JUPPI_HORAS_SESSAO:168}
+    recuperacao:
+      minutos-validade: ${JUPPI_RECUPERACAO_MINUTOS:30}
+      url-formulario: ${JUPPI_RECUPERACAO_URL:http://localhost:5173/redefinir-senha}
+      smtp-host: ${JUPPI_SMTP_HOST:}
+      smtp-porta: ${JUPPI_SMTP_PORTA:587}
+      smtp-usuario: ${JUPPI_SMTP_USUARIO:}
+      smtp-senha: ${JUPPI_SMTP_SENHA:}
+      smtp-tls: ${JUPPI_SMTP_TLS:true}
+      remetente: ${JUPPI_EMAIL_REMETENTE:}
+
+  cors:
+    origens: ${JUPPI_CORS_ORIGINS:http://localhost:5173,http://localhost:19006}
+
+  reservas:
+    expiracao-habilitada: ${JUPPI_EXPIRACAO_HABILITADA:true}
+    expiracao-intervalo-ms: ${JUPPI_EXPIRACAO_INTERVALO_MS:60000}
+
+  pagamentos:
+    habilitado: ${JUPPI_PAGAMENTOS_HABILITADO:false}
+    intervalo-ms: ${JUPPI_PAGAMENTOS_INTERVALO_MS:10000}
+    url-retorno: ${JUPPI_PAGAMENTOS_URL_RETORNO:http://localhost:5173}
+    asaas:
+      api-key: ${JUPPI_ASAAS_API_KEY:}
+      webhook-token: ${JUPPI_ASAAS_WEBHOOK_TOKEN:}

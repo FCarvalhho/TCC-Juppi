@@ -1,60 +1,80 @@
 plugins {
-	id 'java'
-	id 'org.springframework.boot' version '4.1.1'
-	id 'io.spring.dependency-management' version '1.1.7'
+    id 'java'
+    id 'org.springframework.boot' version '4.1.1'
+    id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.Juppi'
 version = '0.0.1-SNAPSHOT'
 
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(21)
-	}
+def buildDeVerificacao = providers.gradleProperty('juppiTestBuildDir')
+if (buildDeVerificacao.isPresent()) {
+    layout.buildDirectory.set(file(buildDeVerificacao.get()))
 }
 
-repositories {
-	mavenCentral()
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
+
+// Restringe a linguagem, as APIs disponíveis e o bytecode ao Java 21,
+// mesmo quando o Gradle é executado com um JDK mais recente, como o 26.
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+}
+
+repositories { mavenCentral() }
+
+configurations { mockitoAgent }
 
 dependencies {
-  // Spring Starters
-  implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-  implementation 'org.springframework.boot:spring-boot-starter-security'
-  implementation 'org.springframework.boot:spring-boot-starter-validation'
-  implementation 'org.springframework.boot:spring-boot-starter-webmvc'
-  implementation 'org.springframework.boot:spring-boot-starter-webservices'
-  implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.86'
+    runtimeOnly 'org.postgresql:postgresql'
 
-  // PostgreSQL
-  runtimeOnly 'org.postgresql:postgresql'
-
-  // Lombok
-  compileOnly 'org.projectlombok:lombok'
-  annotationProcessor 'org.projectlombok:lombok'
-
-  // MapStruct
-  implementation 'org.mapstruct:mapstruct:1.6.3'
-  annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
-  // Plugin de integração Lombok + MapStruct (evita conflitos na geração do código)
-  annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
-
-  // JWT (jjwt)
-  implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
-  runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
-  runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
-
-  // Testes
-  testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
-  testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
-  testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
-  testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-  testImplementation 'org.springframework.boot:spring-boot-starter-webservices-test'
-  testCompileOnly 'org.projectlombok:lombok'
-  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-  testAnnotationProcessor 'org.projectlombok:lombok'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    mockitoAgent('org.mockito:mockito-core') { transitive = false }
 }
 
-tasks.named('test') {
-  useJUnitPlatform()
+sourceSets {
+    integrationTest {
+        java.setSrcDirs(['src/integrationTest/java'])
+        resources.setSrcDirs(['src/integrationTest/resources'])
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
 }
+
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    jvmArgs "-javaagent:${configurations.mockitoAgent.singleFile}"
+    testLogging { events 'failed', 'skipped' }
+}
+
+tasks.register('integrationTest', Test) {
+    description = 'Valida a API e as migrações em bancos PostgreSQL de teste dedicados.'
+    group = 'verification'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    shouldRunAfter tasks.named('test')
+    doFirst {
+        if (!System.getenv('JUPPI_TEST_JDBC_URL') || !System.getenv('JUPPI_TEST_UPGRADE_JDBC_URL')) {
+            throw new GradleException('Integração exige JUPPI_TEST_JDBC_URL e JUPPI_TEST_UPGRADE_JDBC_URL em bancos juppi_test_* dedicados. Consulte GUIA_REFATORACAO.md ou execute testes/verificar.ps1.')
+        }
+    }
+}
+
+tasks.named('check') { dependsOn tasks.named('integrationTest') }
