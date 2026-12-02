@@ -1,0 +1,116 @@
+import { findAddresses } from '../services/addressLookup';
+import type { EnderecoGeocodificadoResponse } from '../../live/contracts';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppPage } from '@/src/components/AppPage';
+import { PrimaryButton } from '@/src/components/PrimaryButton';
+import { useAppTheme } from '@/src/theme/AppThemeProvider';
+import { CATEGORY_LABELS, type SportCategory } from '@/src/features/catalog/types/catalog';
+import type { BusinessService, BusinessVenue } from '../types/business';
+
+const amenityOptions = ['Iluminação', 'Coberta'];
+
+export function BusinessSetupScreen({ step, service, venueId }: { step: 1 | 2; service: BusinessService; venueId?: string }) {
+  const router = useRouter();
+  const { colors } = useAppTheme();
+  const [venue, setVenue] = useState<BusinessVenue | null>(null);
+  const [sports,setSports]=useState<{value:SportCategory;label:string}[]>([]);
+  const [price, setPrice] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [matches,setMatches]=useState<EnderecoGeocodificadoResponse[]>([]);
+  const [matchedAddress,setMatchedAddress]=useState('');
+  const addressKey=venue?[venue.address,venue.neighborhood,venue.city,venue.state].join('|'):'';
+  const [locating,setLocating]=useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([service.get(),service.listSports()]).then(([result,options]) => { if (active) { setSports(options);setVenue(result); setPrice(result.pricePerHour ? String(result.pricePerHour) : ''); } })
+      .catch(() => { if (active) setError('Não foi possível carregar o cadastro.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [service]);
+
+  function update(changes: Partial<BusinessVenue>) { setVenue((current) => current ? { ...current, ...changes } : current); }
+  function changeAddress(changes: Partial<BusinessVenue>) { update({...changes,latitude:'',longitude:''});setMatches([]); }
+  async function locate() {
+    if(!venue)return;
+    if(!venue.address.trim()||!venue.city.trim()||!venue.state?.trim()){setError('Informe endereço, cidade e UF para localizar o espaço.');return;}
+    setLocating(true);setError('');setMatches([]);
+    try{const results=await findAddresses(venue.address,venue.neighborhood,venue.city,venue.state);setMatches(results);setMatchedAddress(addressKey);if(!results.length)setError('Endereço não encontrado. Confira os dados e tente novamente.');}
+    catch(e){setError(e instanceof Error?e.message:'Não foi possível consultar o endereço.');}
+    finally{setLocating(false);}
+  }
+  function toggleAmenity(value: string) {
+    if (!venue) return;
+    update({ amenities: venue.amenities.includes(value) ? venue.amenities.filter((item) => item !== value) : [...venue.amenities, value] });
+  }
+
+  async function next() {
+    if (!venue) return;
+    if(step===1&&!sports.some(option=>option.value===venue.sport)){setError('Selecione uma modalidade disponível antes de continuar.');return;}
+    const parsedPrice = Number(price.replace(',', '.'));
+    if (step === 1 && (!venue.name.trim() || !venue.city.trim() || !venue.address.trim() || !Number.isFinite(parsedPrice) || parsedPrice < 0.01 || parsedPrice > 99999999.99)) {
+      setError('Preencha nome, endereço, cidade e um preço de R$ 0,01 a R$ 99.999.999,99.'); return;
+    }
+    if(step===1&&(!venue.latitude?.trim()||!venue.longitude?.trim())){setError('Localize e selecione o endereço antes de continuar.');return;}
+    setSaving(true);
+    setError('');
+    try {
+      await service.update({ ...venue, pricePerHour: parsedPrice });
+      if (step === 1) router.push({ pathname: '/business/setup', params: { step: '2', ...(venueId ? { id: venueId } : {}) } });
+      else router.push({ pathname: '/business/submit', params: venueId ? { id: venueId } : {} });
+    } catch (cause) { setError(cause instanceof Error?cause.message:'Não foi possível salvar. Tente novamente.'); }
+    finally { setSaving(false); }
+  }
+
+  return <AppPage title={step === 1 ? 'Dados do espaço' : 'Comodidades e descrição'} subtitle={`Cadastro do espaço · etapa ${step} de 2`}
+    footer={<PrimaryButton label={step === 1 ? 'Continuar' : 'Revisar cadastro'} onPress={() => void next()} disabled={!venue} loading={saving} />}>
+    {loading ? <ActivityIndicator color={colors.primary} /> : !venue ? <Text style={{ color: colors.error }}>Cadastro indisponível.</Text> : step === 1 ? <>
+      <Text style={[styles.heading, { color: colors.text }]}>Conte sobre a sua quadra</Text>
+      <Field label="Nome do espaço" maxLength={50} value={venue.name} onChangeText={(value) => update({ name: value })} />
+      <Field label="Endereço" maxLength={500} value={venue.address} onChangeText={(value) => changeAddress({ address: value })} />
+      <Field label="Bairro" maxLength={100} value={venue.neighborhood} onChangeText={(value) => changeAddress({ neighborhood: value })} />
+      <Field label="Cidade" maxLength={100} value={venue.city} onChangeText={(value) => changeAddress({ city: value })} />
+      {<><Field label="UF (sigla)" value={venue.state??''} onChangeText={state=>changeAddress({state:state.toUpperCase().slice(0,2)})}/>
+      <PrimaryButton label={locating?'Buscando endereço…':'Localizar endereço'} secondary disabled={locating} onPress={()=>void locate()}/>
+      {(matchedAddress===addressKey?matches:[]).map((match,index)=><Pressable key={index} accessibilityRole="button" accessibilityLabel={match.enderecoFormatado||'Selecionar endereço'} onPress={()=>{update({latitude:String(match.latitude),longitude:String(match.longitude),timeZone:match.fusoHorario});setMatches([]);setError('');}} style={[styles.addressChoice,{borderColor:colors.border,backgroundColor:colors.surface}]}><Text style={{color:colors.text}}>{match.enderecoFormatado||'Endereço encontrado'}</Text></Pressable>)}
+      {!!venue.latitude?.trim()&&!!venue.longitude?.trim()&&<Text style={{color:colors.success,marginBottom:12}}>Endereço localizado. Você pode continuar.</Text>}
+      </>}
+      <Text style={[styles.label, { color: colors.text }]}>Esporte principal</Text>
+      <View style={styles.wrap}>{venueId ? <Text style={{color:colors.textMuted}}>{CATEGORY_LABELS[venue.sport]??venue.sport} · Para alterar modalidades, acesse Arenas, quadras e horários.</Text> : sports.map(sport=><Chip key={sport.value} label={sport.label} selected={venue.sport===sport.value} onPress={()=>update({sport:sport.value})}/>)}</View>
+      <Field label={venue.unit==='POR_SESSAO'?'Preço por sessão (R$)':'Preço por hora (R$)'} value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
+    </> : <>
+      <Text style={[styles.heading, { color: colors.text }]}>Deixe seu espaço atraente</Text>
+      <Text style={[styles.label, { color: colors.text }]}>Comodidades</Text>
+      <View style={styles.wrap}>{amenityOptions.map((item) => <Chip key={item} label={item} selected={venue.amenities.includes(item)} onPress={() => toggleAmenity(item)} />)}</View>
+      <Field label="Descrição" maxLength={2000} value={venue.description} onChangeText={(value) => update({ description: value })} multiline />
+    </>}
+    {!!error && <Text accessibilityRole="alert" style={{ color: colors.error, marginTop: 16 }}>{error}</Text>}
+  </AppPage>;
+}
+
+function Field({ label, value, onChangeText, keyboardType, multiline, maxLength }: { label: string; value: string; onChangeText: (value: string) => void; keyboardType?: 'decimal-pad'; multiline?: boolean; maxLength?:number }) {
+  const { colors } = useAppTheme();
+  return <View style={styles.field}><Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+    <TextInput accessibilityLabel={label} maxLength={maxLength} value={value} onChangeText={onChangeText} keyboardType={keyboardType} multiline={multiline}
+      placeholder={`Digite ${label.toLocaleLowerCase('pt-BR')}`} placeholderTextColor={colors.textMuted}
+      style={[styles.input, multiline && styles.multiline, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]} /></View>;
+}
+
+function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const { colors } = useAppTheme();
+  return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
+    style={[styles.chip, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border }]}>
+    <Text style={{ color: selected ? colors.background : colors.text, fontWeight: '700' }}>{label}</Text>
+  </Pressable>;
+}
+
+const styles = StyleSheet.create({
+  heading: { fontSize: 24, fontWeight: '900', marginBottom: 10 }, field: { marginBottom: 13 }, label: { fontSize: 14, fontWeight: '800', marginTop: 13, marginBottom: 8 },
+  input: { minHeight: 52, borderWidth: 1, borderRadius: 15, paddingHorizontal: 15, fontSize: 15 }, multiline: { height: 120, paddingTop: 14, textAlignVertical: 'top' },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginBottom: 13 }, chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, justifyContent: 'center' },
+  addressChoice: { minHeight:48,borderWidth:1,borderRadius:12,padding:12,justifyContent:'center',marginTop:8 },
+});

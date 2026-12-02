@@ -1,0 +1,24 @@
+{
+  "name": "juppi", "version": "0.1.0", "private": true, "type": "module",
+  "engines": { "node": ">=24.12.0 <25" },
+  "workspaces": ["packages/shared/bff", "packages/web"],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "setup": "node scripts/setup.mjs",
+    "dev:all": "node scripts/dev.mjs --all",
+    "dev:clients": "node scripts/dev.mjs --mobile",
+    "dev:mobile": "node scripts/dev.mjs --mobile-only",
+    "infra:up": "node scripts/infra.mjs up",
+    "infra:stop": "node scripts/infra.mjs stop",
+    "infra:status": "node scripts/infra.mjs status",
+    "dev:bff": "npm run dev --workspace=@juppi/bff",
+    "dev:web": "npm run dev --workspace=web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run typecheck && npm run build --workspace=web",
+    "check:mobile": "node packages/mobile/node_modules/typescript/bin/tsc --noEmit --project packages/mobile/tsconfig.json",
+    "test:mobile": "npm --prefix packages/mobile test",
+    "lint:mobile": "npm --prefix packages/mobile run lint"
+  }
+}

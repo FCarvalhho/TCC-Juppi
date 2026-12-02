@@ -1,0 +1,31 @@
+services:
+  backend:
+    build:
+      context: ..
+    ports:
+      - "127.0.0.1:${JUPPI_MVP_API_PORT}:8081"
+    environment:
+      SERVER_PORT: 8081
+      JUPPI_MVP_DB_URL: jdbc:postgresql://db:5432/juppi_mvp
+      JUPPI_MVP_DB_USER: juppi_mvp
+      JUPPI_MVP_DB_PASSWORD: ${JUPPI_MVP_DB_PASSWORD}
+      JUPPI_ADMIN_INICIALIZAR: "false"
+      JUPPI_PAGAMENTOS_HABILITADO: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: juppi_mvp
+      POSTGRES_USER: juppi_mvp
+      POSTGRES_PASSWORD: ${JUPPI_MVP_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U juppi_mvp -d juppi_mvp"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - db-teste:/var/lib/postgresql/data
+volumes:
+  db-teste:

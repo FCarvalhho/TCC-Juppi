@@ -1,0 +1,42 @@
+INTEGRAÇÃO JUPPI — BFF, BACKEND, WEB E MOBILE
+
+Projeto: C:\Users\felip\OneDrive\Documentos\GitHub\TCC-Juppi
+
+COMO EXECUTAR NO INTELLIJ
+1. Mantenha o Docker Desktop aberto.
+2. Na raiz do projeto: docker compose up -d db-mvp
+3. Abra backend/serve no IntelliJ, aguarde o Gradle e execute a configuração Juppi Backend (Java 21). A API usa a porta 8081 e lê backend/serve/.env.
+4. No terminal da raiz: npm run dev:clients
+5. Web: http://localhost:5173. BFF: http://localhost:3333/health. Expo: porta 8082.
+6. No aparelho, use a mesma rede do computador. O app detecta o host do Expo; se necessário, configure EXPO_PUBLIC_BFF_URL=http://IP_DO_COMPUTADOR:3333 em packages/mobile/.env e reinicie Expo. O firewall precisa permitir essa conexão.
+7. Não execute simultaneamente o backend Docker e o IntelliJ na porta 8081. npm run dev:all inicia também infraestrutura Docker; para IntelliJ, prefira dev:clients.
+
+O QUE FOI IMPLEMENTADO
+- BFF com provider http por padrão, encaminhando as 75 operações de domínio; login/logout têm tratamento de sessão próprio e webhook continua diretamente no Java.
+- Contratos das 78 operações OpenAPI disponíveis localmente nas três aplicações. Atualização: node scripts/sync-api-contracts.mjs (backend ligado).
+- Login com email/senha. Token Java permanece no BFF; web usa cookie HttpOnly e CSRF, mobile nativo usa sessão BFF no SecureStore.
+- Novas telas de integração real no web e mobile, com cadastro de atleta/proprietário, perfis, foto, modalidades, arenas, quadras, horários, aprovação administrativa, reservas e ações existentes.
+- JSONs dos DTOs, campos obrigatórios, tipos, limites, maioridade, documentos, preços, horários, versão para alteração/exclusão de perfil, confirmação de ações destrutivas e erros por campo.
+- Chave de idempotência para criação de reserva online, mantida em novas tentativas do mesmo formulário.
+- Web e mobile usam dados persistidos pelo mesmo backend. O protótipo anterior permanece disponível somente ao configurar explicitamente os providers como mock.
+- .env locais dos clientes e BFF configurados para a API 8081; exemplos atualizados. Dependência expo-image-picker instalada sem trocar SDK57/RN0.86.
+
+VERIFICAÇÃO
+- Build web, TypeScript BFF/web/mobile e lint BFF/web passaram.
+- Testes: BFF 16/16 (inclui integração Spring + PostgreSQL), web 5/5, mobile 15/15.
+- Teste de encaminhamento cobriu 75 operações de domínio com servidor controlado. Isso verifica transporte/contrato, não todas as regras de negócio do Java.
+- Teste com banco isolado cobriu cadastro, autenticação, perfis, foto, versão desatualizada, aprovação, CRUD de arena/quadra, horários, disponibilidade, reserva presencial, conflito, recebimento, cancelamento e desativação.
+- Interface: cadastro e login reais, alteração pelo mobile no navegador e leitura pelo web confirmadas. Não foi executado em aparelho Android/iOS físico.
+- Lint dos arquivos mobile novos/alterados passou. Lint global mobile ainda apresenta 46 erros e 2 avisos preexistentes nas telas antigas.
+
+PENDÊNCIAS EXTERNAS / LIMITES
+- Recuperação de senha: serviço de e-mail ainda não definido pelo grupo.
+- Geocodificação: a chave Geoapify recebida anteriormente foi recusada; precisa ser substituída.
+- Pagamentos online: permanecem desabilitados na configuração. O encaminhamento está pronto, mas cobrança, webhook e reembolso reais precisam de configuração e validação do provedor.
+- Backend não disponibiliza busca do checkout pela reserva: após perder a tela atual de checkout, a listagem de reservas não permite reabrir aquele checkout.
+- Sessões BFF ficam em memória e exigem novo login após reiniciar o BFF. Produção com múltiplas instâncias precisa armazenamento compartilhado e HTTPS.
+- npm informou 6 vulnerabilidades na árvore mobile (3 moderadas e 3 altas); não foi aplicada atualização forçada que alteraria versões do Expo.
+
+BACKUP
+Arquivos anteriores às alterações foram preservados em C:\Users\felip\Documents\Codex\2026-11-29\c\work\integration-backup.
+Nenhum commit ou push foi realizado. O banco principal não recebeu os cadastros sintéticos de teste.

@@ -1,0 +1,70 @@
+JUPPI — BACKEND LOCAL — 29/11/2026
+
+Pasta para abrir no IntelliJ (File > Open):
+C:\Users\felip\OneDrive\Documentos\GitHub\TCC-Juppi\backend\serve
+
+1. Abra essa pasta como projeto Gradle e aguarde a sincronização.
+2. O SDK e a JVM do Gradle foram configurados como ms-21 (2), JDK 21.0.12.1.
+   Caminho: C:\Users\felip\.jdks\ms-21.0.12.1
+   Use o Gradle Wrapper incluído no projeto.
+3. No terminal dessa pasta, execute: .\iniciar-banco.ps1
+4. Selecione Juppi Backend e clique Run/Debug.
+   Classe principal: com.Juppi.serve.ServeApplication
+   Módulo: serve.main. Diretório de trabalho: a pasta serve.
+   Alternativa independente da configuração Run: .\iniciar-backend.ps1
+5. Swagger: http://localhost:8081/swagger-ui/index.html
+   Saúde: http://localhost:8081/api/v1/saude
+   OpenAPI: http://localhost:8081/v3/api-docs
+
+O Spring carrega o .env automaticamente quando executado na pasta serve.
+Não é necessário instalar plugin de .env. O arquivo não deve ser versionado.
+Login administrativo: admin@juppi.local
+Senha: valor JUPPI_ADMIN_SENHA no .env local. Foi gerada uma senha nova.
+Tokens são opacos, enviados em Authorization: Bearer <token>; não são JWT.
+
+Banco novo e separado: juppi_mvp, localhost:5434, usuário juppi_mvp.
+Senha em JUPPI_MVP_DB_PASSWORD. Volume Docker: tcc-juppi_juppi-mvp-data.
+Os bancos anteriores foram preservados. O Studio antigo não representa
+automaticamente esse banco novo. O catálogo inicia sem arenas/quadras reais.
+
+Não execute o backend no Docker e no IntelliJ ao mesmo tempo na porta 8081.
+Para liberar essa porta se iniciou tudo pelo npm, na raiz do TCC execute:
+docker compose stop backend
+Depois use o Run/Debug do IntelliJ; mantenha db-mvp iniciado.
+Para parar só o banco: docker compose stop db-mvp (na raiz do TCC).
+Para iniciar BFF/web/mobile com Java no IntelliJ: npm run dev:clients.
+O BFF/web ainda usam demonstração e o mobile mantém mocks; a integração real
+com esta API é uma tarefa separada.
+
+VERIFICAÇÃO
+106 testes unitários e 78 de integração passaram sem falhas ou ignorados.
+As 14 migrações Flyway passaram em banco limpo e nos testes de atualização.
+78 operações constam no OpenAPI. Foram sondadas sem autenticação/entradas
+mínimas; 400/401/404 são esperados nessas condições. Isso não representa
+um teste funcional positivo individual de todas as operações.
+Login administrativo, consultas administrativas, permissões, logout,
+revogação do token e CORS foram conferidos na instalação local.
+Para repetir a suíte completa em PostgreSQL temporário e isolado:
+.\testes\verificar.ps1 -PostgresBin 'C:\Program Files\PostgreSQL\17\bin' -JavaHome 'C:\Users\felip\.jdks\ms-21.0.12.1'
+O comando gradlew check sozinho exige as variáveis JUPPI_TEST_*; prefira
+o script acima. Para apenas testes unitários: .\gradlew.bat test
+
+INTEGRAÇÕES EXTERNAS
+SMTP: ainda faltam host, usuário, senha e remetente; recuperação de senha
+não envia e-mail sem essa configuração. A URL do formulário também deve
+corresponder a uma tela implementada no frontend.
+Asaas: chaves recebidas foram preservadas, pagamentos permanecem desabilitados
+(JUPPI_PAGAMENTOS_HABILITADO=false). Ativação depende de validar a conta sandbox,
+o retorno do frontend e um webhook acessível e configurado no provedor.
+Geoapify: chave recebida preservada, mas recusada pelo provedor (HTTP 401). O endpoint retornou 503. Substitua JUPPI_GEOAPIFY_API_KEY por uma chave válida.
+Os testes de integração simulam provedores externos; não validam a conta real.
+
+BACKUP
+Backend e Compose anteriores:
+C:\Users\felip\Documents\Codex\2026-11-29\c\work\backup-original
+.env original recebido do colega (contém segredos):
+C:\Users\felip\Documents\Codex\2026-11-29\c\work\env-original-colega.backup
+ZIP original mantido em Downloads\backend.zip.
+
+Estado final: banco iniciado e saudável; API parada e porta 8081 livre para Run/Debug.
+Script testes/verificar-docker.ps1 ajustado para Compose isolado e validado com sucesso.

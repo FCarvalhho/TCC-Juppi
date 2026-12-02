@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const response=await fetch((process.env.BACKEND_URL??'http://localhost:8081')+'/v3/api-docs');
+if(!response.ok)throw Error('Não foi possível carregar o OpenAPI.');
+const spec=await response.json();
+// O campo Java primitivo @Positive é obrigatório, embora omitido pelo springdoc.
+for(const name of ['NovaReservaOnlineRequest']){const s=spec.components.schemas[name];s.required=[...new Set([...(s.required??[]),'esporteId'])];s.properties.esporteId.minimum=1;}
+const routes=Object.entries(spec.paths).flatMap(([path,methods])=>Object.entries(methods).map(([method,op])=>({path:path.replace('/api/v1',''),method:method.toUpperCase(),id:op.operationId,public:!op.security?.length,parameters:(op.parameters??[]).flatMap(p=>p.in==='query'&&p.schema?.$ref?Object.entries(spec.components.schemas[p.schema.$ref.split('/').at(-1)].properties).map(([name,schema])=>({name,in:'query',required:spec.components.schemas[p.schema.$ref.split('/').at(-1)].required?.includes(name)??false,schema})):[p]),body:op.requestBody?.content?.['application/json']?.schema,multipart:!!op.requestBody?.content?.['multipart/form-data'],deprecated:!!op.deprecated})));
+function type(s){if(s.$ref)return s.$ref.split('/').at(-1);if(s.enum)return s.enum.map(x=>JSON.stringify(x)).join(' | ');if(s.type==='array')return `(${type(s.items)})[]`;if(s.type==='object')return '{ '+Object.entries(s.properties??{}).map(([k,v])=>`${k}${s.required?.includes(k)?'':'?'}: ${type(v)}`).join('; ')+' }';return s.type==='integer'?'number':s.type??'unknown';}
+const source=`// Gerado a partir do OpenAPI do backend; cópia local, sem dependência entre aplicações.\nexport type Schema = { $ref?: string; type?: string; format?: string; properties?: Record<string, Schema>; required?: string[]; items?: Schema; enum?: string[]; minLength?: number; maxLength?: number; minimum?: number; maximum?: number; minItems?: number; maxItems?: number; pattern?: string; default?: unknown };\nexport type Route = {path: string; method: string; id: string; public: boolean; parameters: {name: string; in: string; required?: boolean; schema: Schema}[]; body?: Schema; multipart: boolean; deprecated: boolean};\nexport const schemas: Record<string, Schema> = ${JSON.stringify(spec.components.schemas,null,2)};\nexport const routes: Route[] = ${JSON.stringify(routes,null,2)};\n${Object.entries(spec.components.schemas).map(([n,s])=>`export type ${n} = ${type(s)};`).join('\n')}\n`;
+for(const p of ['packages/shared/bff/src/core','packages/web/src/features/live','packages/mobile/src/features/live']){fs.mkdirSync(`${root}/${p}`,{recursive:true});fs.writeFileSync(`${root}/${p}/contracts.ts`,source);}
+console.log(routes.length+' rotas geradas nas três aplicações');
