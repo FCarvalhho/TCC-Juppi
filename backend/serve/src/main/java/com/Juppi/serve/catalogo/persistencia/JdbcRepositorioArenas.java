@@ -29,7 +29,8 @@ public class JdbcRepositorioArenas implements RepositorioArenas {
     private static final String CONSULTA =
             """
             SELECT a.id,a.nome,a.descricao,a.endereco,a.bairro,a.cidade,a.estado,a.latitude,a.longitude,
-            a.fuso_horario,a.telefone_contato,a.situacao_publicacao::text,a.proprietario_id,a.ativa
+            a.fuso_horario,a.telefone_contato,a.situacao_publicacao::text,a.proprietario_id,a.ativa,
+            CASE WHEN a.foto_conteudo IS NULL THEN 0 ELSE a.foto_versao END AS versao_foto
             FROM catalogo.arenas a WHERE a.excluido_em IS NULL
             """;
     private static final RowMapper<Arena> MAPEADOR =
@@ -48,7 +49,8 @@ public class JdbcRepositorioArenas implements RepositorioArenas {
                             rs.getString("telefone_contato"),
                             SituacaoPublicacao.valueOf(rs.getString("situacao_publicacao")),
                             rs.getObject("proprietario_id", UUID.class),
-                            rs.getBoolean("ativa"));
+                            rs.getBoolean("ativa"),
+                            rs.getLong("versao_foto"));
 
     @Override
     public Optional<Arena> buscar(UUID id) {

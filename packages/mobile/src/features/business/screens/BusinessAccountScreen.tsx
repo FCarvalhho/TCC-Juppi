@@ -9,7 +9,7 @@ import { WorkspacePage } from '../components/WorkspacePage';
 import { workspaceStyles as styles } from '../components/workspaceStyles';
 
 export function BusinessAccountScreen() {
-  const { account, signOut, selectRole } = useAuthSession();
+  const { account, signOut } = useAuthSession();
   const { colors } = useAppTheme();
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
@@ -25,10 +25,8 @@ export function BusinessAccountScreen() {
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{account?.name}</Text><Text style={[styles.body, { color: colors.textMuted }]}>{account?.email}</Text>
       <Text style={[styles.body, { color: colors.text }]}>Perfil: gestor de arenas</Text>{!!account?.arenaName && <Text style={[styles.body, { color: colors.textMuted }]}>Arena informada no cadastro: {account.arenaName}</Text>}
     </View>
-    <PrimaryButton label="Configurações · Editar cadastro" secondary onPress={() => router.push({pathname:'/account/[section]',params:{section:'settings'}})} />
-    <PrimaryButton label="Perfis e interesses" secondary onPress={()=>router.push({pathname:'/account/[section]',params:{section:'profiles'}})}/>
+    <PrimaryButton label="Configurações" secondary onPress={() => router.push({pathname:'/account/[section]',params:{section:'settings'}})} />
     <PrimaryButton label="Ver meus espaços" secondary onPress={() => router.navigate('/manager/venues')} />
-    <PrimaryButton label="Usar meu perfil de atleta" secondary onPress={()=>void selectRole('athlete').then(()=>router.replace('/(tabs)')).catch(e=>setError(e.message))}/>
     <PrimaryButton label="Sair da conta" loading={leaving} onPress={() => void leave()} />
     {!!error && <Text accessibilityRole="alert" style={[styles.body, { color: colors.error }]}>{error}</Text>}
   </WorkspacePage>;

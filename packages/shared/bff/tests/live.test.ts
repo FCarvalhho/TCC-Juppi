@@ -8,6 +8,31 @@ import { readConfig } from '../src/config.ts';
 import { validateForm } from '../src/core/validation.ts';
 import { routes,schemas,type Schema } from '../src/core/contracts.ts';
 
+test('fotos de arena e quadra passam pelo BFF como multipart e imagem binária', async t => {
+ const id='00000000-0000-4000-8000-000000000001';
+ const bytes=Buffer.from([137,80,78,71,13,10,26,10]);
+ const received:{path:string;method:string;type?:string;accept?:string;auth?:string;size:number}[]=[];
+ const upstream=createServer(async(req,res)=>{
+  const chunks:Buffer[]=[];for await(const chunk of req)chunks.push(chunk as Buffer);
+  received.push({path:req.url!,method:req.method!,type:req.headers['content-type'],accept:req.headers.accept,auth:req.headers.authorization,size:Buffer.concat(chunks).length});
+  if(req.url==='/api/v1/autenticacao/login'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({token:'owner-core-token',expiraEm:new Date(Date.now()+600000).toISOString()}));return;}
+  if(req.url==='/api/v1/usuarios/eu'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({usuarioId:id,email:'owner@test.local',papeis:['PROPRIETARIO']}));return;}
+  if(req.method==='GET'&&req.url?.endsWith('/foto')){res.setHeader('Content-Type','image/png');res.end(bytes);return;}
+  if(req.method==='DELETE'){res.statusCode=204;res.end();return;}
+  res.setHeader('Content-Type','application/json');res.end(JSON.stringify({fotoUrl:`/api/v1/catalogo/quadras/${id}/foto?versao=1`,versaoFoto:1}));
+ });upstream.listen(0,'127.0.0.1');await once(upstream,'listening');t.after(()=>new Promise<void>(resolve=>upstream.close(()=>resolve())));
+ const server=createApp({config:readConfig({BACKEND_URL:`http://127.0.0.1:${(upstream.address() as AddressInfo).port}`})});server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>closeApp(server));
+ const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1`;
+ const publicImage=await fetch(`${base}/mobile/core/catalogo/quadras/${id}/foto`);assert.equal(publicImage.status,200);assert.equal(publicImage.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await publicImage.arrayBuffer()),bytes);assert.equal(received.at(-1)?.accept,'image/*');
+ const login=await fetch(`${base}/web/auth/login`,{method:'POST',headers:{Origin:'http://localhost:5173','Content-Type':'application/json'},body:JSON.stringify({email:'owner@test.local',senha:'SenhaDeTeste123!'})});const session=await login.json();
+ const headers={Origin:'http://localhost:5173',Cookie:login.headers.get('set-cookie')!.split(';')[0],'X-CSRF-Token':session.data.csrfToken};
+ const form=new FormData();form.append('foto',new Blob([bytes],{type:'image/png'}),'foto.png');
+ const upload=await fetch(`${base}/web/core/gestao/quadras/${id}/foto`,{method:'PUT',headers,body:form});assert.equal(upload.status,200);assert.equal((await upload.json()).data.versaoFoto,1);
+ assert.match(received.at(-1)?.type??'',/^multipart\/form-data; boundary=/);assert.equal(received.at(-1)?.auth,'Bearer owner-core-token');assert.ok((received.at(-1)?.size??0)>bytes.length);
+ const privateImage=await fetch(`${base}/web/core/gestao/arenas/${id}/foto`,{headers});assert.equal(privateImage.status,200);assert.deepEqual(Buffer.from(await privateImage.arrayBuffer()),bytes);
+ const removed=await fetch(`${base}/web/core/gestao/arenas/${id}/foto`,{method:'DELETE',headers});assert.equal(removed.status,200);
+});
+
 test('validação acompanha maioridade, senha, documento, moeda e horários do Java',()=>{
  assert.ok(validateForm('CadastroAtletaRequest',{email:'a@b.test',senha:'curta',nomeCompleto:'Teste',cpf:'123',dataNascimento:'2015-01-01'}).length>=3);
  assert.equal(validateForm('CadastroAtletaRequest',{email:'a@b.test',senha:'SenhaDeTeste123!',nomeCompleto:'Teste',cpf:'12345678901',dataNascimento:'2000-01-01'}).length,0);

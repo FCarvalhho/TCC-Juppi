@@ -14,7 +14,6 @@ type MenuItem = { label: string; icon: ComponentProps<typeof SymbolView>['name']
 
 const menuItems: MenuItem[] = [
   {label:'Benefícios',section:'benefits',icon:{ios:'star',android:'star',web:'star'}},
-  {label:'Perfis e interesses',section:'profiles',icon:{ios:'person',android:'person',web:'person'}},
   {label:'Reembolsos e remarcações',section:'solutions',icon:{ios:'calendar',android:'calendar_month',web:'calendar_month'}},
   { label: 'Compras', section: 'purchases', icon: { ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' } },
   { label: 'Histórico', section: 'history', icon: { ios: 'clock.arrow.circlepath', android: 'history', web: 'history' } },
@@ -24,7 +23,7 @@ const menuItems: MenuItem[] = [
 
 export function ProfileScreen() {
   const router = useRouter();
-  const { account, signOut: endSession, selectRole } = useAuthSession();
+  const { account, signOut: endSession } = useAuthSession();
   const { colors, mode } = useAppTheme();
   const [leaving, setLeaving] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -54,7 +53,6 @@ export function ProfileScreen() {
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>{account?.role === 'owner' ? 'Conta de anfitrião' : 'Conta de atleta'}</Text>
         </View>
       </View>
-      <Pressable accessibilityRole="button" onPress={()=>void selectRole('owner').then(()=>router.replace('/manager')).catch(e=>setFeedback(e.message))} style={[styles.ownerCard,{backgroundColor:colors.surfaceMuted,borderColor:colors.border}]}><Text style={[styles.ownerTitle,{color:colors.text}]}>Usar meu perfil de gestor →</Text></Pressable>
       {account?.role === 'owner' && <Pressable accessibilityRole="button" onPress={() => router.push('/manager')} style={[styles.ownerCard, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}>
         <Text style={[styles.ownerTitle, { color: colors.text }]}>Área do gestor</Text>
         <Text style={{ color: colors.textMuted }}>Gerencie seus espaços e acompanhe as reservas</Text>

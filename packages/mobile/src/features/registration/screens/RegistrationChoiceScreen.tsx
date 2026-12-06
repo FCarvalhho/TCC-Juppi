@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
-import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandFooter } from '@/src/components/BrandFooter';
 import { useAppTheme } from '@/src/theme/AppThemeProvider';
@@ -12,10 +12,19 @@ import type { RegistrationService, UserRole } from '../types/registration';
 
 export function RegistrationChoiceScreen({ service }: { service: RegistrationService }) {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const wide = width >= 760;
   const { colors, mode, transitionOpacity } = useAppTheme();
   const [expanded, setExpanded] = useState<UserRole | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollPosition = useRef(0);
+
+  function centerField(field: TextInput | null) {
+    if (!field) return;
+    field.measureInWindow((_fieldX, fieldY, _fieldWidth, fieldHeight) => {
+      scrollRef.current?.scrollTo({ y: Math.max(0, scrollPosition.current + fieldY + fieldHeight / 2 - height / 2), animated: true });
+    });
+  }
 
   function toggle(role: UserRole) {
     setExpanded((current) => current === role ? null : role);
@@ -26,7 +35,8 @@ export function RegistrationChoiceScreen({ service }: { service: RegistrationSer
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <Animated.View style={[styles.flex, { opacity: transitionOpacity }]}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-          <ScrollView contentContainerStyle={[styles.content, wide && styles.contentWide]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView ref={scrollRef} contentContainerStyle={[styles.content, wide && styles.contentWide]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+            onScroll={event => { scrollPosition.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={16}>
           <View style={styles.topBar}>
             <Pressable accessibilityRole="button" accessibilityLabel="Voltar para o login" onPress={() => router.replace('/')}
               hitSlop={10} style={styles.backButton}>
@@ -46,12 +56,12 @@ export function RegistrationChoiceScreen({ service }: { service: RegistrationSer
             <View style={[styles.optionGroup, wide && !expanded && styles.optionGroupWide]}>
               <RegistrationOption role="athlete" title="Quero jogar" description="Encontre quadras, organize seus jogos e acompanhe suas reservas."
                 expanded={expanded === 'athlete'} onPress={() => toggle('athlete')} colors={colors} />
-              {expanded === 'athlete' && <RegistrationForm role="athlete" service={service} />}
+              {expanded === 'athlete' && <RegistrationForm role="athlete" service={service} onFieldError={centerField} />}
             </View>
             <View style={styles.optionGroup}>
               <RegistrationOption role="owner" title="Quero divulgar meu espaço" description="Gerencie sua arena e receba reservas de novos atletas."
                 expanded={expanded === 'owner'} onPress={() => toggle('owner')} colors={colors} />
-              {expanded === 'owner' && <RegistrationForm role="owner" service={service} />}
+              {expanded === 'owner' && <RegistrationForm role="owner" service={service} onFieldError={centerField} />}
             </View>
           </View>
           {!expanded && <Text style={[styles.hint, { color: colors.textMuted }]}>Você pode escolher o perfil que combina com você. Toque em uma opção para continuar.</Text>}

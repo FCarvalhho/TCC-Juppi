@@ -20,6 +20,9 @@ export function BusinessSetupScreen({ step, service, venueId }: { step: 1 | 2; s
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  function retry() { setLoading(true); setError(''); setLoadError(false); setAttempt(value => value + 1); }
   const [matches,setMatches]=useState<EnderecoGeocodificadoResponse[]>([]);
   const [matchedAddress,setMatchedAddress]=useState('');
   const addressKey=venue?[venue.address,venue.neighborhood,venue.city,venue.state].join('|'):'';
@@ -28,10 +31,10 @@ export function BusinessSetupScreen({ step, service, venueId }: { step: 1 | 2; s
   useEffect(() => {
     let active = true;
     Promise.all([service.get(),service.listSports()]).then(([result,options]) => { if (active) { setSports(options);setVenue(result); setPrice(result.pricePerHour ? String(result.pricePerHour) : ''); } })
-      .catch(() => { if (active) setError('Não foi possível carregar o cadastro.'); })
+      .catch(() => { if (active) { setLoadError(true); setError('Não foi possível carregar o cadastro.'); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [service]);
+  }, [service, attempt]);
 
   function update(changes: Partial<BusinessVenue>) { setVenue((current) => current ? { ...current, ...changes } : current); }
   function changeAddress(changes: Partial<BusinessVenue>) { update({...changes,latitude:'',longitude:''});setMatches([]); }
@@ -67,9 +70,10 @@ export function BusinessSetupScreen({ step, service, venueId }: { step: 1 | 2; s
   }
 
   return <AppPage title={step === 1 ? 'Dados do espaço' : 'Comodidades e descrição'} subtitle={`Cadastro do espaço · etapa ${step} de 2`}
-    footer={<PrimaryButton label={step === 1 ? 'Continuar' : 'Revisar cadastro'} onPress={() => void next()} disabled={!venue} loading={saving} />}>
+    footer={<PrimaryButton label={step === 1 ? 'Continuar' : 'Revisar cadastro'} onPress={() => void next()} disabled={!venue || loading || loadError} loading={saving} />}>
     {loading ? <ActivityIndicator color={colors.primary} /> : !venue ? <Text style={{ color: colors.error }}>Cadastro indisponível.</Text> : step === 1 ? <>
       <Text style={[styles.heading, { color: colors.text }]}>Conte sobre a sua quadra</Text>
+      <Text style={{color: colors.textMuted, marginBottom: 16}}>{venueId ? 'Para configurar a unidade de cobrança e os horários de funcionamento, acesse Arenas, quadras e horários na área do gestor.' : 'Neste cadastro inicial, a cobrança é por hora. Para configurar cobrança por sessão e horários de funcionamento, acesse Arenas, quadras e horários na área do gestor.'}</Text>
       <Field label="Nome do espaço" maxLength={50} value={venue.name} onChangeText={(value) => update({ name: value })} />
       <Field label="Endereço" maxLength={500} value={venue.address} onChangeText={(value) => changeAddress({ address: value })} />
       <Field label="Bairro" maxLength={100} value={venue.neighborhood} onChangeText={(value) => changeAddress({ neighborhood: value })} />
@@ -88,6 +92,7 @@ export function BusinessSetupScreen({ step, service, venueId }: { step: 1 | 2; s
       <View style={styles.wrap}>{amenityOptions.map((item) => <Chip key={item} label={item} selected={venue.amenities.includes(item)} onPress={() => toggleAmenity(item)} />)}</View>
       <Field label="Descrição" maxLength={2000} value={venue.description} onChangeText={(value) => update({ description: value })} multiline />
     </>}
+    {loadError && !loading && <PrimaryButton label="Tentar carregar novamente" secondary onPress={retry} />}
     {!!error && <Text accessibilityRole="alert" style={{ color: colors.error, marginTop: 16 }}>{error}</Text>}
   </AppPage>;
 }

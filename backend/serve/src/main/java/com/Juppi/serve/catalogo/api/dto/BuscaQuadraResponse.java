@@ -1,6 +1,8 @@
 package com.Juppi.serve.catalogo.api.dto;
 
+import com.Juppi.serve.catalogo.api.UrlsFotosCatalogo;
 import com.Juppi.serve.catalogo.dominio.QuadraDisponivel;
+import com.Juppi.serve.catalogo.dominio.TipoRecursoCatalogo;
 import com.Juppi.serve.catalogo.dominio.UnidadeCobranca;
 
 import java.math.BigDecimal;
@@ -16,7 +18,8 @@ public record BuscaQuadraResponse(
         boolean iluminada,
         UnidadeCobranca unidadeCobranca,
         BigDecimal precoUnitario,
-        Integer duracaoSessaoMinutos) {
+        Integer duracaoSessaoMinutos,
+        String fotoUrl) {
 
     public static BuscaQuadraResponse de(QuadraDisponivel q) {
         return new BuscaQuadraResponse(
@@ -29,6 +32,11 @@ public record BuscaQuadraResponse(
                 q.iluminada(),
                 q.cobranca().unidade(),
                 q.cobranca().precoUnitario(),
-                q.cobranca().duracaoSessaoMinutos());
+                q.cobranca().duracaoSessaoMinutos(),
+                q.versaoFoto() > 0
+                        ? UrlsFotosCatalogo.publica(
+                                TipoRecursoCatalogo.QUADRA, q.quadraId(), q.versaoFoto())
+                        : UrlsFotosCatalogo.publica(
+                                TipoRecursoCatalogo.ARENA, q.arenaId(), q.versaoFotoArena()));
     }
 }

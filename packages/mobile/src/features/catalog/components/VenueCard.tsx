@@ -27,7 +27,7 @@ export function VenueCard({ venue, location, onPress, variant = 'list' }: Props)
       style={({ pressed }) => [styles.mainAction, featured ? styles.featuredAction : styles.listAction, { opacity: pressed ? 0.86 : 1 }]}
     >
     <View style={featured ? styles.featuredImageWrap : styles.listImageWrap}>
-      <Image source={venue.photos[0]} style={styles.photo} resizeMode="cover" accessibilityLabel={`Foto ilustrativa de ${venue.name}`} />
+      <Image source={venue.photos[0]} style={styles.photo} resizeMode="cover" accessibilityLabel={`Imagem de ${venue.name}`} />
       {featured && <View style={[styles.imageBadge, { backgroundColor: colors.surface }]}>
         <Text style={[styles.badgeText, { color: venue.availableToday ? colors.success : colors.textMuted }]}>{availability}</Text>
       </View>}

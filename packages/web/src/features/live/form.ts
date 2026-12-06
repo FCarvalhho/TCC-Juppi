@@ -18,6 +18,7 @@ export function normalizeForm(schema:Schema,value:unknown):unknown{
   if(out.modoInicio==='IMEDIATO')delete out.inicio;
   if(typeof out.email==='string')out.email=out.email.trim().toLowerCase();
   if(typeof out.estado==='string')out.estado=out.estado.toUpperCase();
+  for(const field of ['telefone','telefoneContato'])if(typeof out[field]==='string')out[field]=String(out[field]).replace(/\D/g,'');
   return out;
  }
  if(s.type==='integer'||s.type==='number')return typeof value==='string'?Number(value.replace(',','.')):value;

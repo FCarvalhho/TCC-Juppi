@@ -1,3 +1,4 @@
+import { optionalData, pagedOperations, nextPageAvailable } from './resilientLoad';
 import {operationOptions} from './operationOptions';
 import { useEffect, useState } from 'react';
 import { api } from './api';
@@ -14,6 +15,7 @@ export function useWorkspace(initialPage:Page={kind:'arenas',title:'Minhas arena
  const [profile,setProfile]=useState<PerfilResponse|null>(null);const [ready,setReady]=useState(false);const [page,setPage]=useState<Page>(initialPage);
  const [rows,setRows]=useState<Row[]>([]);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [revision,setRevision]=useState(0);
  const [action,setAction]=useState<Action|null>(null);const [fields,setFields]=useState<FieldError[]>([]);const [sports,setSports]=useState<Option[]>([]);const [courts,setCourts]=useState<Option[]>([]);const [courtUnits,setCourtUnits]=useState<Record<string,string>>({});const [benefits,setBenefits]=useState<Option[]>([]);
+ const [hasNext,setHasNext]=useState<boolean|null>(false);
  const [photo,setPhoto]=useState('');const [result,setResult]=useState<Row|null>(null);
  const roles=profile?.papeis??[];const owner=roles.includes('PROPRIETARIO'),athlete=roles.includes('ATLETA'),admin=roles.includes('ADMINISTRADOR');
  const refresh=()=>setRevision(v=>v+1);
@@ -23,18 +25,18 @@ export function useWorkspace(initialPage:Page={kind:'arenas',title:'Minhas arena
   if(!profile)return [];const params={id:page.id??'',arena:page.id??'',quadra:page.id??'',checkout:page.id??'',reserva:page.id??''};
   switch(page.kind){
    case 'catalog':return api.call('arenas_1',{query:page.query});
-   case 'arenaDetails':{const [arena,rep]=await Promise.all([api.call<Row>('arena_1',{params}),api.call<Row>('arena_2',{params:{arena:page.id!}})]);return [{...arena,reputacao:rep}];}
+   case 'arenaDetails':{const [arena,rep]=await Promise.all([api.call<Row>('arena_1',{params}),optionalData(()=>api.call<Row>('arena_2',{params:{arena:page.id!}}),{aviso:'Reputação indisponível. Use Atualizar para tentar novamente.'})]);return [{...arena,reputacao:rep}];}
    case 'search':return api.call('buscar_1',{query:page.query});
    case 'arenas':return (await api.call<Row[]>('arenas')).map(row=>({...row,orientacao:row.situacao==='REJEITADA'?'Revise os dados da arena e entre em contato com a administração para uma nova análise.':row.situacao==='EM_ANALISE'?'Aguarde a análise da administração antes da publicação.':undefined}));
    case 'quadras':return api.call('quadras',{params});
    case 'publicCourts':return api.call('quadras_1',{params});
    case 'reservas':return Promise.all((await api.call<Row[]>('minhas',{query:page.query})).map(async row=>row.status==='CANCELADA_PELO_PROPRIETARIO'?await api.call<Row>('consultar_2',{params:{reserva:String(row.id)}}).then(cancelamento=>({...row,cancelamento})).catch(()=>({...row,aviso:'Não foi possível consultar as opções deste cancelamento. Atualize para tentar novamente.'})):row));
-   case 'arenaBookings':return Promise.all((await api.call<Row[]>('daArena',{params,query:page.query})).map(async row=>row.modalidadeReserva==='PRESENCIAL'?{...row,recebimento:await api.call<Row>('consultar_5',{params:{reserva:String(row.id)}})}:row));
+   case 'arenaBookings':return Promise.all((await api.call<Row[]>('daArena',{params,query:page.query})).map(async row=>row.modalidadeReserva==='PRESENCIAL'?{...row,recebimento:await optionalData(()=>api.call<Row>('consultar_5',{params:{reserva:String(row.id)}}),{aviso:'Recebimento indisponível. Use Atualizar para tentar novamente.'})}:row));
    case 'adminOwners':return api.call('proprietarios',{query:page.query});
    case 'adminArenas':return api.call('arenas_2',{query:page.query});
    case 'beneficios':{const items=await api.call<Row[]>('beneficios',{query:page.query});const arenas=new Map<string,string>();await Promise.all([...new Set(items.map(r=>String(r.arenaId)))].map(async id=>{try{const arena=await api.call<Row>('arena_1',{params:{id}});arenas.set(id,String(arena.nome));}catch{arenas.set(id,'Arena indisponível');}}));return items.map(row=>({...row,nomeArena:arenas.get(String(row.arenaId)),situacaoBeneficio:row.reservaConsumidaId?'Utilizado':row.reservaRetidaId?'Em uso por um pagamento':Date.parse(String(row.expiraEm))<=Date.now()?'Expirado':'Disponível'}));}
    case 'availability':return api.call('disponibilidade',{params,query:page.query});
-   case 'ratings':{const [rep,items]=await Promise.all([api.call<Row>('arena_2',{params}),api.call<Row[]>('daArena_1',{params,query:page.query})]);return [{...rep,nome:'Reputação da arena'},...items];}
+   case 'ratings':{const [rep,items]=await Promise.all([optionalData(()=>api.call<Row>('arena_2',{params}),{aviso:'Reputação indisponível. Use Atualizar para tentar novamente.'}),optionalData(()=>api.call<Row[]>('daArena_1',{params,query:page.query}),[{aviso:'Avaliações indisponíveis. Use Atualizar para tentar novamente.'}])]);return [{...rep,nome:'Reputação da arena'},...items];}
    case 'courtRatings':return api.call('daQuadra',{params,query:page.query});
    case 'checkout':return api.call('consultar_4',{params});
    case 'perfil':{
@@ -43,7 +45,16 @@ export function useWorkspace(initialPage:Page={kind:'arenas',title:'Minhas arena
    default:return [];
   }
  };
- useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(!active)return [];setBusy(true);setError('');setRows([]);return load();}).then(data=>{if(active)setRows(asRows(data));}).catch(e=>{if(active){setError(e instanceof Error?e.message:'Falha ao carregar.');if(e instanceof LiveError&&e.status===401)setProfile(null);}}).finally(()=>{if(active)setBusy(false);});return()=>{active=false;};
+ useEffect(()=>{
+  let active=true;
+  const failed=(e:unknown)=>{if(active){setError(e instanceof Error?e.message:'Falha ao carregar.');if(e instanceof LiveError&&e.status===401)setProfile(null);}};
+  void Promise.resolve().then(()=>{
+   if(!active)return;setBusy(true);setError('');setRows([]);setHasNext(false);
+   void load().then(data=>{if(active)setRows(asRows(data));}).catch(failed).finally(()=>{if(active)setBusy(false);});
+   const operation=pagedOperations[page.kind];
+   if(operation&&profile)void nextPageAvailable(()=>api.call(operation,{params:{id:page.id??'',arena:page.id??'',quadra:page.id??''},query:{...page.query,pagina:Number(page.query?.pagina??0)+1}})).then(next=>{if(active)setHasNext(next);}).catch(failed);
+  });
+  return()=>{active=false;};
  // Cada mudança de contexto cancela a atualização da consulta anterior.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[page,profile,revision]);
@@ -108,7 +119,7 @@ export function useWorkspace(initialPage:Page={kind:'arenas',title:'Minhas arena
  }
  const chooseAction=(a:Action)=>{const route=routes.find(r=>r.id===a.id);if(route?.method==='GET'&&!a.query){setBusy(true);setError('');api.call<Row>(a.id,{params:a.params}).then(setResult).catch(fail).finally(()=>setBusy(false));return;}void prepare(a,a.id==='definirHorarios'?'horarios':a.id==='atualizar'?'consultar':undefined);};
  const schemaFor=(a:Action):Schema=>a.schema==='Horarios'?{type:'array',items:{$ref:'#/components/schemas/HorarioRequest'}}:a.schema==='BuscaQuadrasRequest'?{...schemas.BuscaQuadrasRequest,properties:{...schemas.BuscaQuadrasRequest.properties,endereco:{type:'string',maxLength:500},cidade:{type:'string',maxLength:100},estado:{type:'string',maxLength:2}}}:a.schema?schemas[a.schema]:{type:'object',properties:Object.fromEntries((routes.find(r=>r.id===a.id)?.parameters??[]).filter(p=>p.in==='query').map(p=>[p.name,p.schema])),required:(routes.find(r=>r.id===a.id)?.parameters??[]).filter(p=>p.in==='query'&&p.required).map(p=>p.name)};
- return {profile,ready,page,rows,busy,error,notice,action,fields,menu,owner,athlete,admin,sports,courts,courtUnits,benefits,photo,result,navigate,open,prepare,submit,chooseAction,schemaFor,actions,topActions,refresh,setAction,
+ return {profile,ready,page,rows,hasNext,busy,error,notice,action,fields,menu,owner,athlete,admin,sports,courts,courtUnits,benefits,photo,result,navigate,open,prepare,submit,chooseAction,schemaFor,actions,topActions,refresh,setAction,
   login:()=>open({id:'login',label:'Entrar',schema:'LoginRequest'}),
   register:(owner:boolean)=>open({id:owner?'cadastrarProprietario':'cadastrarAtleta',label:owner?'Criar conta de proprietário':'Criar conta de atleta',schema:owner?'CadastroProprietarioRequest':'CadastroAtletaRequest'}),
   recover:()=>open({id:'solicitar_1',label:'Recuperar senha',schema:'SolicitarRecuperacaoRequest'}),

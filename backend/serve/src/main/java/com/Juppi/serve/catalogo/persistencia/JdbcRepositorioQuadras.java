@@ -52,7 +52,8 @@ public class JdbcRepositorioQuadras implements RepositorioQuadras {
     private static final String CONSULTA =
             """
             SELECT q.id,q.arena_id,q.nome,q.descricao,q.tipo_piso,q.coberta,q.preco_base_hora,eq.esporte_id,e.nome AS esporte,
-            q.iluminada,q.unidade_cobranca,COALESCE(q.preco_base_hora,q.preco_sessao) AS preco_unitario,q.duracao_sessao_minutos
+            q.iluminada,q.unidade_cobranca,COALESCE(q.preco_base_hora,q.preco_sessao) AS preco_unitario,q.duracao_sessao_minutos,
+            CASE WHEN q.foto_conteudo IS NULL THEN 0 ELSE q.foto_versao END AS versao_foto
             FROM catalogo.quadras q JOIN catalogo.esportes_quadra eq ON eq.quadra_id=q.id
             JOIN catalogo.esportes e ON e.id=eq.esporte_id WHERE q.excluido_em IS NULL AND q.ativa AND eq.ativa
             """;
@@ -69,7 +70,8 @@ public class JdbcRepositorioQuadras implements RepositorioQuadras {
                             rs.getInt("esporte_id"),
                             rs.getString("esporte"),
                             rs.getBoolean("iluminada"),
-                            cobranca(rs));
+                            cobranca(rs),
+                            rs.getLong("versao_foto"));
 
     private static CobrancaEspaco cobranca(ResultSet r) throws SQLException {
         return new CobrancaEspaco(
@@ -177,7 +179,8 @@ public class JdbcRepositorioQuadras implements RepositorioQuadras {
         substituirModalidades(id, d.esporteIds());
         jdbc.update(
                 "UPDATE catalogo.quadras SET"
-                        + " nome=?,descricao=?,tipo_piso=?,coberta=?,preco_base_hora=?,iluminada=?,unidade_cobranca=?,preco_sessao=?,duracao_sessao_minutos=? WHERE id=?",
+                    + " nome=?,descricao=?,tipo_piso=?,coberta=?,preco_base_hora=?,iluminada=?,unidade_cobranca=?,preco_sessao=?,duracao_sessao_minutos=?"
+                    + " WHERE id=?",
                 d.nome().trim(),
                 d.descricao(),
                 d.tipoPiso(),
@@ -217,6 +220,7 @@ public class JdbcRepositorioQuadras implements RepositorioQuadras {
             """
             SELECT q.id,q.arena_id,q.nome,q.descricao,q.tipo_piso,q.coberta,q.preco_base_hora,q.ativa,
               q.iluminada,q.unidade_cobranca,COALESCE(q.preco_base_hora,q.preco_sessao) AS preco_unitario,q.duracao_sessao_minutos,
+              CASE WHEN q.foto_conteudo IS NULL THEN 0 ELSE q.foto_versao END AS versao_foto,
               COALESCE(array_agg(e.id ORDER BY e.id) FILTER(WHERE e.id IS NOT NULL),ARRAY[]::int[]) AS modalidades_ids,
               COALESCE(array_agg(e.nome::text ORDER BY e.id) FILTER(WHERE e.id IS NOT NULL),ARRAY[]::text[]) AS modalidades_nomes
             FROM catalogo.quadras q JOIN catalogo.arenas a ON a.id=q.arena_id
@@ -248,7 +252,8 @@ public class JdbcRepositorioQuadras implements RepositorioQuadras {
                             registro.getBoolean("ativa"),
                             modalidades,
                             registro.getBoolean("iluminada"),
-                            cobranca(registro));
+                            cobranca(registro),
+                            registro.getLong("versao_foto"));
                 } finally {
                     ids.free();
                     nomes.free();

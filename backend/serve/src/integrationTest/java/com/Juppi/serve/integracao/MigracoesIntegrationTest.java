@@ -83,7 +83,7 @@ END $$;
                     'ocupacoes',(SELECT jsonb_agg(to_jsonb(o) ORDER BY o.id) FROM reservas.ocupacoes_quadra o),
                     'usuarios',(SELECT jsonb_agg(to_jsonb(u) ORDER BY u.id) FROM identidade.usuarios u),
                     'sessoes',(SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM identidade.sessoes_usuarios s),
-                    'arenas',(SELECT jsonb_agg(to_jsonb(a)-'percentual_regra_deposito' ORDER BY a.id) FROM catalogo.arenas a))
+                    'arenas',(SELECT jsonb_agg(to_jsonb(a)-'percentual_regra_deposito'-'foto_conteudo'-'foto_tipo'-'foto_versao' ORDER BY a.id) FROM catalogo.arenas a))
                     """;
             String antes = valor(conexao, consulta);
             Flyway.configure()
@@ -117,6 +117,18 @@ END $$;
             assertEquals(true, atualizacao.validateWithResult().validationSuccessful);
             assertEquals(antes, valor(conexao, consulta));
             assertEquals(
+                    "0",
+                    valor(
+                            conexao,
+                            "SELECT count(*) FROM catalogo.arenas WHERE foto_conteudo IS NOT NULL"
+                                + " OR foto_tipo IS NOT NULL OR foto_versao<>0"));
+            assertEquals(
+                    "0",
+                    valor(
+                            conexao,
+                            "SELECT count(*) FROM catalogo.quadras WHERE foto_conteudo IS NOT NULL"
+                                + " OR foto_tipo IS NOT NULL OR foto_versao<>0"));
+            assertEquals(
                     "ONLINE",
                     valor(
                             conexao,
@@ -127,7 +139,7 @@ END $$;
                     valor(
                             conexao,
                             "SELECT count(*) FROM reservas.reservas WHERE status='SOLICITADA' AND"
-                                    + " registrada_por_usuario_id IS NULL AND bloqueada_em IS NULL"));
+                                + " registrada_por_usuario_id IS NULL AND bloqueada_em IS NULL"));
             assertEquals(
                     "P0001",
                     assertThrows(
@@ -156,7 +168,8 @@ END $$;
                     "0",
                     valor(
                             conexao,
-                            "SELECT count(*) FROM reservas.reservas WHERE atleta_id IS NOT NULL AND id='"
+                            "SELECT count(*) FROM reservas.reservas WHERE atleta_id IS NOT NULL AND"
+                                + " id='"
                                     + id1
                                     + "'"));
             assertEquals(
@@ -203,8 +216,8 @@ END $$;
                     valor(
                             conexao,
                             "SELECT count(*) FROM reservas.reservas WHERE"
-                                    + " modalidade_reserva='PRESENCIAL' AND registrada_por_usuario_id"
-                                    + " IS NULL AND bloqueada_em IS NULL AND status='CONFIRMADA'"));
+                                + " modalidade_reserva='PRESENCIAL' AND registrada_por_usuario_id"
+                                + " IS NULL AND bloqueada_em IS NULL AND status='CONFIRMADA'"));
         }
     }
 }

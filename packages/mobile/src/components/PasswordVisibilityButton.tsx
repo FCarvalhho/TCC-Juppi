@@ -39,18 +39,16 @@ function animateVisibility(opacity: Animated.Value, scale: Animated.Value, trans
     });
 }
 
-export function PasswordVisibilityButton({ visible, onToggle, transition }: { visible: boolean; onToggle: () => void; transition?: PasswordTransition }) {
+export function PasswordVisibilityButton({ visible, onToggle, transition, animated = true }: { visible: boolean; onToggle: () => void; transition?: PasswordTransition; animated?: boolean }) {
   const { colors } = useAppTheme();
   const local = useSharedPasswordTransition(onToggle);
   const active = transition ?? local;
 
+  const symbol = <SymbolView name={{ ios: visible ? 'eye.slash' : 'eye', android: visible ? 'visibility_off' : 'visibility', web: visible ? 'visibility_off' : 'visibility' }} size={21} tintColor={colors.primary} />;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={visible ? 'Ocultar senha' : 'Mostrar senha'} hitSlop={10}
-      onPress={active.toggle} style={styles.button}>
-      <Animated.View style={{ opacity: active.opacity, transform: [{ scale: active.scale }, { translateY: active.translateY }] }}>
-        <SymbolView name={{ ios: visible ? 'eye.slash' : 'eye', android: visible ? 'visibility_off' : 'visibility', web: visible ? 'visibility_off' : 'visibility' }}
-          size={21} tintColor={colors.primary} />
-      </Animated.View>
+      onPress={animated ? active.toggle : onToggle} style={styles.button}>
+      {animated ? <Animated.View style={{ opacity: active.opacity, transform: [{ scale: active.scale }, { translateY: active.translateY }] }}>{symbol}</Animated.View> : symbol}
     </Pressable>
   );
 }

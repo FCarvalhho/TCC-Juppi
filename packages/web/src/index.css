@@ -176,6 +176,8 @@ td strong { font-weight: 650; }
 .modal::backdrop { background: #07131f80; backdrop-filter: blur(3px); }
 .modal-heading { display: flex; justify-content: space-between; align-items: center; gap: .8rem; margin-bottom: 1.5rem; }
 .modal > p, .modal form > p { margin: .7rem 0; font-size: .9375rem; }
+.modal label { margin-top: 1rem; }
+.modal textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: .75rem .85rem; background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .7rem; margin-top: 1.5rem; }
 .admin-search { max-width: 500px; margin: 0 0 1.5rem; }
 .admin-label { color: var(--primary); background: var(--soft-blue); border-radius: 6px; padding: .5rem .8rem; font-size: .8125rem; white-space: nowrap; }
@@ -251,20 +253,20 @@ td strong { font-weight: 650; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
 @media (prefers-color-scheme: dark) {
-  :root { color: #f5f8fa; background: #07131f; --surface: #102333; --background: #07131f; --muted: #9aaebd; --border: #294255; --primary: #84d7f7; --text: #f5f8fa; --soft-blue: #173044; color-scheme: dark; }
-  .sidebar { background: #091d32; }
-  .button.primary { color: #07131f; }
-  .button.primary:hover { background: #a1e2fa; }
-  .avatar { background: #173a59; color: #84d7f7; }
-  .badge.confirmed, .badge.active { background: #193f32; color: #bce5c8; }
-  .badge.cancelled, .badge.inactive { background: #482333; color: #ffb8c5; }
-  .badge.owner { background: #173a59; color: #84d7f7; }
-  .badge.athlete { background: #293440; color: #d0d9e4; }
-  .badge.admin { background: #49321e; color: #f9c58d; }
-  .alert.error { color: #ffb8c5; background: #482333; border-color: #724154; }
-  .text-button.danger { color: #ffacba; }
-  .quick-guide { background: #142e43; }
-  .rating { color: #f2c973; }
+  :root:not([data-theme="light"]) { color: #f5f8fa; background: #07131f; --surface: #102333; --background: #07131f; --muted: #9aaebd; --border: #294255; --primary: #84d7f7; --text: #f5f8fa; --soft-blue: #173044; color-scheme: dark; }
+  :root:not([data-theme="light"]) .sidebar { background: #091d32; }
+  :root:not([data-theme="light"]) .button.primary { color: #07131f; }
+  :root:not([data-theme="light"]) .button.primary:hover { background: #a1e2fa; }
+  :root:not([data-theme="light"]) .avatar { background: #173a59; color: #84d7f7; }
+  :root:not([data-theme="light"]) .badge.confirmed, :root:not([data-theme="light"]) .badge.active { background: #193f32; color: #bce5c8; }
+  :root:not([data-theme="light"]) .badge.cancelled, :root:not([data-theme="light"]) .badge.inactive { background: #482333; color: #ffb8c5; }
+  :root:not([data-theme="light"]) .badge.owner { background: #173a59; color: #84d7f7; }
+  :root:not([data-theme="light"]) .badge.athlete { background: #293440; color: #d0d9e4; }
+  :root:not([data-theme="light"]) .badge.admin { background: #49321e; color: #f9c58d; }
+  :root:not([data-theme="light"]) .alert.error { color: #ffb8c5; background: #482333; border-color: #724154; }
+  :root:not([data-theme="light"]) .text-button.danger { color: #ffacba; }
+  :root:not([data-theme="light"]) .quick-guide { background: #142e43; }
+  :root:not([data-theme="light"]) .rating { color: #f2c973; }
 }
 
 .athlete-entry { text-align: center; }
@@ -273,8 +275,22 @@ td strong { font-weight: 650; }
 .athlete-entry-note { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: 12px; color: var(--muted); line-height: 1.5; text-align: left; }
 .athlete-entry-link { display: flex; justify-content: center; gap: .5rem; width: 100%; margin-top: 1.25rem; padding: .7rem; border: 0; background: transparent; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }
 .athlete-entry-link:hover { text-decoration: underline; }
+.expo-qr{display:block;width:min(210px,80%);height:auto;margin:1.5rem auto;padding:8px;border:1px solid var(--border);border-radius:12px;background:#fff}
 
 .booking-calendar{margin:0 1.5rem 1.5rem;padding:1.25rem;border:1px solid var(--border);border-radius:14px;background:var(--background)}
 .booking-calendar-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}.booking-calendar-heading h2{font-size:1.15rem;text-transform:capitalize;margin:0}.booking-calendar-heading button{width:44px;height:44px;border:0;background:transparent;color:var(--primary);font-size:1.8rem;cursor:pointer}.booking-calendar-heading button:disabled{opacity:.35;cursor:default}
 .booking-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.35rem}.booking-weekday{text-align:center;color:var(--muted);font-size:.8rem;font-weight:700;padding:.4rem}.booking-day{position:relative;min-height:48px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer}.booking-day:hover{border-color:var(--primary)}.booking-day.selected{background:var(--primary);color:#fff;border-color:var(--primary)}.booking-day.blank{border:0;background:transparent}.booking-day i{position:absolute;left:calc(50% - 3px);bottom:5px;width:6px;height:6px;border-radius:50%;background:var(--primary)}.booking-day.selected i{background:#fff}
 .booking-timeline{padding:0 1.5rem 1.5rem}.booking-timeline h2{margin:0 0 .3rem;font-size:1.2rem}.booking-hour{display:grid;grid-template-columns:64px minmax(0,1fr);gap:.7rem;border-top:1px solid var(--border);min-height:49px;padding:.6rem 0}.booking-hour time{color:var(--muted);font-size:.8rem;font-weight:700}.booking-hour-events{display:grid;gap:.55rem}.booking-event{display:flex;justify-content:space-between;gap:1rem;padding:.85rem 1rem;border-radius:10px;background:var(--background);border:1px solid var(--border)}.booking-event small{display:block;color:var(--muted);margin-top:.25rem}.booking-event-meta{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.booking-empty{padding:.8rem 0}@media(max-width:650px){.booking-calendar{margin:0 1rem 1rem;padding:.75rem}.booking-timeline{padding:0 1rem 1rem}.booking-day{min-height:42px}.booking-event{display:block}.booking-event-meta{margin-top:.6rem}}
+
+.table-scroll{overflow:auto;max-height:430px}.table-scroll thead{position:sticky;top:0;z-index:1}
+.overview-spaces-scroll{max-height:330px;overflow-y:auto;scrollbar-gutter:stable}
+.signup-submit{margin-top:1.25rem}.appearance-panel{padding:1.5rem;max-width:540px}.appearance-panel h2{margin-bottom:1rem}
+.signup-password-field{display:block;position:relative}.signup-password-field input{padding-right:3.5rem}.signup-password-toggle{position:absolute;right:.2rem;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:8px;background:transparent;color:var(--primary);cursor:pointer}.signup-password-toggle:hover{background:var(--soft-blue)}
+.address-map{height:320px;width:100%;border:1px solid var(--border);border-radius:12px;z-index:0}.address-results{display:grid;gap:.5rem;max-height:170px;overflow-y:auto}.address-results .button{justify-content:flex-start;white-space:normal;text-align:left}
+.address-mode-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}.address-mode-tabs .button{padding:.55rem .3rem;white-space:normal;line-height:1.2}.address-mode-tabs .button[aria-pressed="true"],.address-results .button[aria-pressed="true"]{border-color:var(--primary);background:var(--soft-blue);color:var(--primary)}.address-pending{color:var(--primary);font-size:.875rem;font-weight:600}@media(max-width:450px){.address-mode-tabs{grid-template-columns:1fr}}
+.address-drag-pin{display:grid;place-items:center;background:#f58220;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #0006}.address-drag-pin span{display:block;width:8px;height:8px;border-radius:50%;background:#fff}
+:root[data-theme="dark"]{color:#f5f8fa;background:#07131f;--surface:#102333;--background:#07131f;--muted:#9aaebd;--border:#294255;--primary:#84d7f7;--text:#f5f8fa;--soft-blue:#173044;color-scheme:dark}
+:root[data-theme="dark"] .sidebar{background:#091d32}:root[data-theme="dark"] .button.primary{color:#07131f}:root[data-theme="dark"] .button.primary:hover{background:#a1e2fa}:root[data-theme="dark"] .avatar{background:#173a59;color:#84d7f7}:root[data-theme="dark"] .quick-guide{background:#142e43}:root[data-theme="dark"] .address-map{filter:brightness(.78) contrast(1.1)}
+:root[data-theme="dark"] .badge.confirmed,:root[data-theme="dark"] .badge.active{background:#193f32;color:#bce5c8}:root[data-theme="dark"] .badge.cancelled,:root[data-theme="dark"] .badge.inactive{background:#482333;color:#ffb8c5}:root[data-theme="dark"] .badge.owner{background:#173a59;color:#84d7f7}:root[data-theme="dark"] .badge.athlete{background:#293440;color:#d0d9e4}:root[data-theme="dark"] .badge.admin{background:#49321e;color:#f9c58d}:root[data-theme="dark"] .alert.error{color:#ffb8c5;background:#482333;border-color:#724154}:root[data-theme="dark"] .text-button.danger{color:#ffacba}:root[data-theme="dark"] .rating{color:#f2c973}
+:root[data-theme="light"]{color:#12304a;background:#f4f9fc;--surface:#fff;--background:#f4f9fc;--muted:#617b8d;--border:#dce8ef;--primary:#0343a4;--text:#12304a;--soft-blue:#edf4ff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root[data-theme="light"] .sidebar{background:#072b54}:root[data-theme="light"] .button.primary{color:#fff}:root[data-theme="light"] .avatar{background:#e8f0fe;color:#0343a4}:root[data-theme="light"] .quick-guide{background:#eaf4fc}}

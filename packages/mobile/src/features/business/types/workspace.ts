@@ -14,7 +14,7 @@ export type OwnerWorkspaceService = {
   listVenues(): Promise<ManagedVenue[]>;
   listBookings(): Promise<Booking[]>;
   dashboard(date: string): Promise<WorkspaceDashboard>;
-  cancelBooking(id: string): Promise<void>;
+  cancelBooking(id: string, details: { motivo: string; percentualBeneficio?: number; validadeSemanas?: number }): Promise<void>;
   form(venueId?: string): BusinessService;
 };
 export type WorkspaceServiceFactory = (account: AuthAccount) => OwnerWorkspaceService;

@@ -189,7 +189,7 @@ export function LoginScreen({ service,returnCheckout }: { service: AuthService;r
                   style={styles.input}
                   value={password}
                 />
-                <PasswordVisibilityButton visible={showPassword} onToggle={() => setShowPassword((current) => !current)} />
+                <PasswordVisibilityButton visible={showPassword} onToggle={() => setShowPassword((current) => !current)} animated={false} />
               </View>
             </View>
 

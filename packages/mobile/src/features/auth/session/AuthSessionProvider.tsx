@@ -20,9 +20,6 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   useEffect(()=>{let active=true;let invalidated=false;const unsubscribe=api.onSessionExpired(()=>{invalidated=true;clearIntegrationSession();setAccount(null);});currentAccount().then(a=>{if(active&&!invalidated)setAccount(a);}).catch(()=>{});return()=>{active=false;unsubscribe();};},[]);
   async function signOut() {
     await api.logout();
-    clearIntegrationSession();
-    await sessionService.clear();
-    setAccount(null);
   }
 
   async function selectRole(role:'athlete'|'owner'){const p=await api.session();if(!p.papeis?.includes(role==='athlete'?'ATLETA':'PROPRIETARIO'))throw new Error('Ative esse perfil em Perfis e interesses antes de continuar.');setAccount({email:p.email??'',name:(role==='athlete'?p.nomeAtleta:p.razaoSocial)??p.email??'Minha conta',role});}

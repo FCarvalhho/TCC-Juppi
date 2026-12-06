@@ -4,6 +4,7 @@ export const ACCOUNT_SECTIONS = {
   history: { title: 'Histórico', empty: 'Seu histórico de atividades aparecerá aqui.' },
   reviews: { title: 'Avaliações', empty: 'Você ainda não tem avaliações para mostrar.' },
   settings: { title: 'Configurações', empty: '' },
+  edit: { title: 'Editar cadastro', empty: '' },
 } as const;
 
 export type AccountSection = keyof typeof ACCOUNT_SECTIONS;

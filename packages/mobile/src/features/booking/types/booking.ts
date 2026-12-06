@@ -19,6 +19,7 @@ export type BookingDraft = {
   contactEmail?: string;
 };
 export type Booking = BookingDraft & {
+  startsAt?: string; modality?: 'ONLINE' | 'PRESENCIAL';
   receiptStatus?:string; receivedAmount?:number; status: BookingStatus; statusLabel?: string; paymentUrl?: string; checkoutId?: string; expiresAt?:string; paymentEnvironment?:string; paymentNotice?:string;
   paymentMethod: PaymentMethod | 'unknown';
   contactName: string;

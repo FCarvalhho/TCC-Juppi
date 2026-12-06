@@ -11,5 +11,5 @@ export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, key: s
     });
     return () => controller.abort();
   }, [load, key]);
-  return result.key === key ? { ...result, loading: false } : { loading: true, data: undefined, error: undefined };
+  return result.key === key ? { data: result.data, error: result.error, loading: false } : { loading: true, data: undefined, error: undefined };
 }

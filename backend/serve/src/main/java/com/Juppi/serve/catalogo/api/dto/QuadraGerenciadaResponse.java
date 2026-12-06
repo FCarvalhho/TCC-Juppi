@@ -1,6 +1,8 @@
 package com.Juppi.serve.catalogo.api.dto;
 
+import com.Juppi.serve.catalogo.api.UrlsFotosCatalogo;
 import com.Juppi.serve.catalogo.dominio.QuadraGerenciada;
+import com.Juppi.serve.catalogo.dominio.TipoRecursoCatalogo;
 import com.Juppi.serve.catalogo.dominio.UnidadeCobranca;
 
 import java.math.BigDecimal;
@@ -23,7 +25,8 @@ public record QuadraGerenciadaResponse(
         boolean iluminada,
         UnidadeCobranca unidadeCobranca,
         BigDecimal precoUnitario,
-        Integer duracaoSessaoMinutos) {
+        Integer duracaoSessaoMinutos,
+        String fotoUrl) {
     public static QuadraGerenciadaResponse de(QuadraGerenciada quadra) {
         var principal = quadra.modalidades().isEmpty() ? null : quadra.modalidades().getFirst();
         return new QuadraGerenciadaResponse(
@@ -41,6 +44,8 @@ public record QuadraGerenciadaResponse(
                 quadra.iluminada(),
                 quadra.cobranca().unidade(),
                 quadra.cobranca().precoUnitario(),
-                quadra.cobranca().duracaoSessaoMinutos());
+                quadra.cobranca().duracaoSessaoMinutos(),
+                UrlsFotosCatalogo.publica(
+                        TipoRecursoCatalogo.QUADRA, quadra.id(), quadra.versaoFoto()));
     }
 }

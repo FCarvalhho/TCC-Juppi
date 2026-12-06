@@ -7,6 +7,7 @@ type LocationStatus = 'checking' | 'permission-required' | 'loading' | 'ready' |
 export function useVenueLocation() {
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [accuracyMeters, setAccuracyMeters] = useState<number | null>(null);
+  const [recent, setRecent] = useState(false);
   const [precisePermission, setPrecisePermission] = useState(true);
   const [status, setStatus] = useState<LocationStatus>('checking');
 
@@ -16,6 +17,7 @@ export function useVenueLocation() {
       if (!active) return;
       if (result.status === 'ready') {
         setCoordinates(result.coordinates);
+        setRecent(result.recent);
         setAccuracyMeters(result.accuracyMeters);
         setPrecisePermission(result.precisePermission);
       }
@@ -29,11 +31,12 @@ export function useVenueLocation() {
     const result = await readDeviceLocation({ requestPermission: true, forceRefresh, highAccuracy: true });
     if (result.status === 'ready') {
       setCoordinates(result.coordinates);
+        setRecent(result.recent);
       setAccuracyMeters(result.accuracyMeters);
       setPrecisePermission(result.precisePermission);
     }
     setStatus(result.status);
   }
 
-  return { coordinates, accuracyMeters, precisePermission, status, locate };
+  return { coordinates, recent, accuracyMeters, precisePermission, status, locate };
 }

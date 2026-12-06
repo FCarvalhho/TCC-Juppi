@@ -22,7 +22,7 @@ export function BusinessVenuesScreen({ service }: { service: OwnerWorkspaceServi
     <PrimaryButton label="Cadastrar espaço" onPress={() => router.push('/business/setup')} />
     <WorkspaceState {...resource} onRetry={resource.refresh} />
     {resource.data?.map((venue) => <View key={venue.id} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Image source={catalogImages[venue.imageKey]} resizeMode="cover" style={styles.photo} accessibilityLabel={`Foto ilustrativa de ${venue.name}`} />
+      <Image source={venue.photoUri?{uri:venue.photoUri}:catalogImages[venue.imageKey]} resizeMode="cover" style={styles.photo} accessibilityLabel={`Foto de ${venue.name}`} />
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{venue.name}</Text><Text style={[styles.body, { color: colors.textMuted }]}>{venue.neighborhood} · {venue.city}</Text><Text style={[styles.body, { color: colors.textMuted }]}>{venue.categories.map((category) => CATEGORY_LABELS[category]).join(' · ')}</Text>
       <Text style={[styles.name, { color: colors.primary }]}>{formatMoney(venue.pricePerHour)} / {venue.unit==='POR_SESSAO'?'sessão':'hora'}</Text>
       <Text style={[styles.body, { color: colors.textMuted }]}>{venue.amenities.join(' · ') || 'Sem comodidades informadas'}</Text>

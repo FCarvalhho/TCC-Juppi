@@ -3,12 +3,14 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useAppTheme } from '@/src/theme/AppThemeProvider';
 import { useCatalog } from '../hooks/useCatalog';
 
+function sportSymbol(name:string){return /futebol|futsal/i.test(name)?{ios:'soccerball',android:'sports_soccer',web:'sports_soccer'} as const:/beach|tennis|tênis|padel/i.test(name)?{ios:'tennis.racket',android:'sports_tennis',web:'sports_tennis'} as const:{ios:'sportscourt',android:'sports',web:'sports'} as const;}
+
 
 
 
 export function CatalogFilters({ catalog }: { catalog: ReturnType<typeof useCatalog> }) {
   const { colors } = useAppTheme();
-  const categories=[{value:null,label:'Todos',icon:{ios:'square.grid.2x2',android:'grid_view',web:'grid_view'} as const},...catalog.sports.map(sport=>({...sport,icon:/futebol|futsal/i.test(sport.label)?{ios:'soccerball',android:'sports_soccer',web:'sports_soccer'} as const:/beach|tennis|padel/i.test(sport.label)?{ios:'tennis.racket',android:'sports_tennis',web:'sports_tennis'} as const:{ios:'sportscourt',android:'sports',web:'sports'} as const}))];
+  const categories=[{value:null,label:'Todos',icon:{ios:'square.grid.2x2',android:'grid_view',web:'grid_view'} as const},...catalog.sports.map(sport=>({...sport,icon:sportSymbol(sport.label)}))];
 
   return <View style={styles.container}>
     <Text style={[styles.heading, { color: colors.text }]}>Escolha seu esporte</Text>

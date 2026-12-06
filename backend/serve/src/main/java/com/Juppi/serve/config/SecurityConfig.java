@@ -84,6 +84,8 @@ public class SecurityConfig {
                                         "/api/v1/catalogo/arenas",
                                         "/api/v1/catalogo/arenas/*",
                                         "/api/v1/catalogo/arenas/*/quadras",
+                                        "/api/v1/catalogo/arenas/*/foto",
+                                        "/api/v1/catalogo/quadras/*/foto",
                                         "/api/v1/catalogo/quadras/*/disponibilidade",
                                         "/api/v1/catalogo/arenas/*/avaliacoes",
                                         "/api/v1/catalogo/quadras/*/avaliacoes",

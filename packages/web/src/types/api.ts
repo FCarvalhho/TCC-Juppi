@@ -12,9 +12,10 @@ export type LoginCredentials = { email: string; password: string };
 export type WebSession = { account: AuthAccount; csrfToken: string };
 
 export type Venue = {
-  id: string; name: string; courtName?: string; neighborhood: string; city: string;
+  id: string; arenaId?: string; name: string; courtName?: string; neighborhood: string; city: string;
+  photoUrl?: string | null;
   latitude: number; longitude: number; categories: SportCategory[];
-  pricePerHour: number; unit?: 'POR_HORA' | 'POR_SESSAO'; sessionMinutes?:number; rating: number; reviewCount: number;
+  pricePerHour: number; unit?: 'POR_HORA' | 'POR_SESSAO'; sessionMinutes?:number; rating: number; reviewCount: number; reputationUnavailable?: boolean;
   availableToday: boolean; photos: string[]; amenities: string[];
   status: 'active' | 'inactive';
 };
@@ -24,6 +25,7 @@ export type BookingDraft = {
   pricePerHour: number; total: number; contactName?: string; contactEmail?: string;
 };
 export type Booking = BookingDraft & {
+  startsAt?: string; modality?: 'ONLINE' | 'PRESENCIAL';
   receiptStatus?:string; receivedAmount?:number; status: BookingStatus; statusLabel?: string; paymentMethod: PaymentMethod | 'unknown';
   contactName: string; contactEmail: string;
   review?: { rating: number; comment: string };

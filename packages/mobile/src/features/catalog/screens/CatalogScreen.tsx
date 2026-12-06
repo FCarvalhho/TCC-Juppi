@@ -79,7 +79,7 @@ export function CatalogScreen({ service, variant = 'home' }: { service: CatalogS
           <Pressable accessibilityRole="button" onPress={() => void catalog.reload()} style={styles.retry}><Text style={{ color: colors.primary, fontWeight: '700' }}>Tentar novamente</Text></Pressable>
         </View>
         : <Text style={[styles.emptyText, { color: colors.textMuted }]}>Nenhum espaço encontrado. Ajuste os filtros para ver mais opções.</Text>}
-      ListFooterComponent={!catalog.loading && !catalog.error ? <Text style={[styles.photoNotice, { color: colors.textMuted }]}>Fotos ilustrativas. Consulte os horários antes de reservar.</Text> : null}
+      ListFooterComponent={!catalog.loading && !catalog.error ? <Text style={[styles.photoNotice, { color: colors.textMuted }]}>Espaços sem foto mostram uma imagem ilustrativa. Consulte os horários antes de reservar.</Text> : null}
     />
     <AdvancedFilters visible={filtersOpen} onClose={() => setFiltersOpen(false)} catalog={catalog} />
   </SafeAreaView>;

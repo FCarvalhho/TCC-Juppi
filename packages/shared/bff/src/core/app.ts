@@ -3,7 +3,8 @@ import { createServer, type IncomingMessage } from 'node:http';
 import type { Config } from '../config.ts';
 import { ApiError, assert } from '../lib/errors.ts';
 import { readJson } from '../http/json.ts';
-import { routes, type PerfilResponse, type AcessoResponse } from './contracts.ts';
+import { routes, type Route, type PerfilResponse, type AcessoResponse } from './contracts.ts';
+import { catalogPhotoRoutes } from '../../../catalogPhotos.ts';
 import { validateForm, validateValue, type FieldError } from './validation.ts';
 
 type Session = {token:string; csrf:string; upstream:string; expires:number; channel:string; profile:PerfilResponse};
@@ -67,11 +68,11 @@ export function createCoreApp(config:Config){
    }
    assert(path.startsWith('/core/'),404,'NOT_FOUND','Rota não encontrada.');const corePath=path.slice(5);
    assert(!/%|\\|\.\./.test(corePath),400,'INVALID_PATH','Caminho inválido.');
-   const route=[...routes].sort((a,b)=>(a.path.match(/\{/g)?.length??0)-(b.path.match(/\{/g)?.length??0)).find(r=>r.method===req.method&&new RegExp('^'+r.path.replace(/\{[^}]+\}/g,'[a-zA-Z0-9_-]+')+'$').test(corePath));
+   const route=([...routes,...catalogPhotoRoutes] as Route[]).sort((a,b)=>(a.path.match(/\{/g)?.length??0)-(b.path.match(/\{/g)?.length??0)).find(r=>r.method===req.method&&new RegExp('^'+r.path.replace(/\{[^}]+\}/g,'[a-zA-Z0-9_-]+')+'$').test(corePath));
    assert(route&&corePath!=='/webhooks/asaas'&&!corePath.startsWith('/autenticacao/login')&&!corePath.startsWith('/autenticacao/logout'),404,'NOT_FOUND','Rota não disponível neste canal.');
    if(!route.public)requireSession();
    if(route.public&&mutation){const key=`public:${req.socket.remoteAddress}`;const a=attempts.get(key)??{count:0,until:Date.now()+60000};assert(a.count<30,429,'TOO_MANY_ATTEMPTS','Aguarde antes de tentar novamente.');a.count++;attempts.set(key,a);}
-   const headers:Record<string,string>={Accept:'application/json'};if(session)headers.Authorization=`Bearer ${session.upstream}`;
+   const headers:Record<string,string>={Accept:req.method==='GET'&&corePath.endsWith('/foto')?'image/*':'application/json'};if(session)headers.Authorization=`Bearer ${session.upstream}`;
    for(const p of route.parameters){
     if(p.in==='header'&&p.name.toLowerCase()==='idempotency-key'){const key=req.headers['idempotency-key'];assert(typeof key==='string'&&uuid.test(key),400,'INVALID_IDEMPOTENCY_KEY','Informe uma chave de idempotência UUID válida.');headers['Idempotency-Key']=key;}
     if(p.in==='query'){const v=url.searchParams.get(p.name);if(p.required)assert(v!==null,400,'ENTRADA_INVALIDA',`Informe ${p.name}.`);if(v!==null){const e=validateValue(p.schema,['number','integer'].includes(p.schema.type??'')?Number(v):v,p.name);if(e.length)throw new CoreError(400,'ENTRADA_INVALIDA','Confira os filtros.',e);}}
@@ -83,7 +84,7 @@ export function createCoreApp(config:Config){
     const chunks:Buffer[]=[];let size=0;for await(const chunk of req){size+=(chunk as Buffer).length;assert(size<=3*1024*1024,413,'PAYLOAD_TOO_LARGE','A foto deve ter até 2 MB.');chunks.push(chunk as Buffer);}body=new Uint8Array(Buffer.concat(chunks));headers['Content-Type']=contentType!;
    }else if(route.body){const data=await readJson(req);const name=route.body.$ref?.split('/').at(-1)??(route.body.type==='array'?'Horarios':'');const errors=name?validateForm(name,data):validateValue(route.body,data);if(errors.length)throw new CoreError(400,'ENTRADA_INVALIDA','Confira os campos informados.',errors);body=JSON.stringify(data);headers['Content-Type']='application/json';}
    const upstream=await call(corePath+(query.size?'?'+query:''),{method:req.method,headers,body});
-   if(route.id==='foto'&&upstream.ok){const bytes=await upstream.arrayBuffer();res.writeHead(200,{'Content-Type':upstream.headers.get('content-type')??'application/octet-stream'});res.end(Buffer.from(bytes));return;}
+   if(req.method==='GET'&&corePath.endsWith('/foto')&&upstream.ok){const bytes=await upstream.arrayBuffer();res.writeHead(200,{'Content-Type':upstream.headers.get('content-type')??'application/octet-stream'});res.end(Buffer.from(bytes));return;}
    const result=await decode(upstream);
    if(req.method==='DELETE'&&/^\/usuarios\/eu\/(atleta|proprietario)$/.test(corePath)&&session){sessions.delete(session.token);if(channel==='web')res.setHeader('Set-Cookie',cookie('',0));}
    send(result,upstream.status===204?200:upstream.status);

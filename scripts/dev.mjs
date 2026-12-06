@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createConnection, createServer } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
@@ -38,9 +39,10 @@ async function stop(code = 0) {
 process.on('SIGINT', () => { void stop(); });
 process.on('SIGTERM', () => { void stop(); });
 
-function launch(args, cwd, interactive = false) {
+function launch(args, cwd, interactive = false, extraEnv = {}) {
   const child = spawn(process.execPath, args, {
     cwd, stdio: [interactive ? 'inherit' : 'ignore', 'inherit', 'inherit'],
+    env: { ...process.env, ...extraEnv },
     detached: process.platform !== 'win32', windowsHide: true,
   });
   children.add(child);
@@ -83,6 +85,8 @@ async function main() {
   const mobileOnly = flags.has('--mobile-only');
   if (mobileOnly && (flags.has('--all') || flags.has('--mobile'))) throw new Error('Use --mobile-only separadamente de --all e --mobile.');
   const withMobile = mobileOnly || flags.has('--mobile') || flags.has('--all');
+  const addresses=Object.entries(networkInterfaces()).flatMap(([name, entries])=>(entries??[]).filter(address=>address.family==='IPv4'&&!address.internal).map(address=>({name,address:address.address})));
+  const lanAddress=(addresses.find(item=>/wi-?fi|wlan/i.test(item.name))??addresses.find(item=>/ethernet/i.test(item.name))??addresses[0])?.address??'127.0.0.1';
   const jobs = [];
   if (!mobileOnly) {
     const bffDir = resolve(root, 'packages/shared/bff');
@@ -91,10 +95,10 @@ async function main() {
     const port = Number(process.env.BFF_PORT ?? env.BFF_PORT ?? '3333');
     jobs.push({ name: 'BFF', port, url: `http://127.0.0.1:${port}`, cwd: bffDir,
       args: ['--watch', '--env-file-if-exists=.env', 'src/server.ts'] });
-    jobs.push({ name: 'Web', port: 5173, url: 'http://localhost:5173', cwd: resolve(root, 'packages/web'),
+    jobs.push({ name: 'Web', port: 5173, url: 'http://localhost:5173', cwd: resolve(root, 'packages/web'), env:{VITE_EXPO_GO_URL:process.env.VITE_EXPO_GO_URL??`exp://${lanAddress}:8082`},
       args: [cliPath('vite', 'packages/web', 'bin/vite.js')] });
   }
-  if (withMobile) jobs.push({ name: 'Mobile (Expo)', port: 8082, url: 'http://localhost:8082', cwd: resolve(root, 'packages/mobile'),
+  if (withMobile) jobs.push({ name: 'Mobile (Expo)', port: 8082, url: 'http://localhost:8082', cwd: resolve(root, 'packages/mobile'), env:{REACT_NATIVE_PACKAGER_HOSTNAME:process.env.REACT_NATIVE_PACKAGER_HOSTNAME??lanAddress},
     args: [cliPath('expo', 'packages/mobile', 'bin/cli'), 'start', '--port', '8082', ...(flags.has('--offline') ? ['--offline'] : [])], interactive: true });
   await Promise.all(jobs.map(({ name, port }) => assertFreePort(name, port)));
   if (stopping) return;
@@ -110,7 +114,7 @@ async function main() {
   for (const job of jobs) console.log(`  ${job.name}: ${job.url}`);
   console.log('Ctrl+C encerra estes processos. Para parar os contêineres, use npm run infra:stop.\n');
   for (const job of jobs) {
-    const child = launch(job.args, job.cwd, job.interactive);
+    const child = launch(job.args, job.cwd, job.interactive, job.env);
     child.once('error', (error) => { console.error(`[Juppi] ${job.name}: ${error.message}`); void stop(1); });
     child.once('exit', (code, signal) => {
       if (!stopping) {

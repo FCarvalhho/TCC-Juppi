@@ -51,7 +51,7 @@ export function VenueDetailScreen({ id, service, selection={} }: { id: string; s
     </View> : !venue ? <Text style={[styles.empty, { color: colors.textMuted }]}>Espaço não encontrado.</Text> :
       <ScrollView contentContainerStyle={styles.content}>
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.gallery}>
-          {venue.photos.map((photo, index) => <Image key={index} source={photo} resizeMode="cover" style={[styles.photo, { width: width - 32 }]} accessibilityLabel={`Foto ilustrativa ${index + 1} de ${venue.name}`} />)}
+          {venue.photos.map((photo, index) => <Image key={index} source={photo} resizeMode="cover" style={[styles.photo, { width: width - 32 }]} accessibilityLabel={`Imagem ${index + 1} de ${venue.name}`} />)}
         </ScrollView>
         <Text style={[styles.title, { color: colors.text }]}>{venue.name}</Text>
         <Text style={[styles.address, { color: colors.textMuted }]}>{venue.neighborhood} · {venue.city}</Text>
@@ -73,6 +73,7 @@ export function VenueDetailScreen({ id, service, selection={} }: { id: string; s
         {deviceLocation.coordinates ? <Text style={[styles.distance, { color: colors.text }]}>Distância em linha reta: {formatDistance(distanceKm(deviceLocation.coordinates, venue))}</Text> :
           <Text style={[styles.distance, { color: colors.textMuted }]}>{deviceLocation.status === 'checking' || deviceLocation.status === 'loading' ? 'Obtendo localização do celular...' : deviceLocation.status === 'permission-required' ? 'Ative sua localização para ver a distância.' : deviceLocation.status === 'denied' ? 'Permissão de localização negada no aparelho.' : 'Não foi possível obter sua localização.'}</Text>}
         {deviceLocation.coordinates && <Text style={[styles.accuracy, { color: colors.textMuted }]}>
+          {deviceLocation.recent ? 'Usando localização recente do dispositivo. ' : ''}
           {deviceLocation.accuracyMeters == null ? 'O aparelho não informou a precisão da posição.' : `Precisão estimada pelo aparelho: ±${Math.ceil(deviceLocation.accuracyMeters)} m.`}
           {!deviceLocation.precisePermission ? ' Este aplicativo recebeu apenas localização aproximada; altere a permissão nas configurações do aparelho.' : ''}
         </Text>}

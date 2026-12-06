@@ -25,9 +25,12 @@ public class JdbcRepositorioBuscaQuadras implements RepositorioBuscaQuadras {
     public List<QuadraDisponivel> buscar(FiltroBuscaQuadras f) {
         return jdbc.query(
                 """
-                SELECT b.*,q.preco_base_hora,q.iluminada,q.unidade_cobranca,q.duracao_sessao_minutos
+                SELECT b.*,q.preco_base_hora,q.iluminada,q.unidade_cobranca,q.duracao_sessao_minutos,
+                CASE WHEN q.foto_conteudo IS NULL THEN 0 ELSE q.foto_versao END AS versao_foto,
+                CASE WHEN a.foto_conteudo IS NULL THEN 0 ELSE a.foto_versao END AS versao_foto_arena
                 FROM catalogo.juppi_buscar_espacos_disponiveis(?,?,?,?,?,?,?,?,?,?) b
                 JOIN catalogo.quadras q ON q.id=b.quadra_id
+                JOIN catalogo.arenas a ON a.id=q.arena_id
                 """,
                 ps -> {
                     ps.setBigDecimal(1, f.latitude());
@@ -61,6 +64,8 @@ public class JdbcRepositorioBuscaQuadras implements RepositorioBuscaQuadras {
                                 new CobrancaEspaco(
                                         UnidadeCobranca.valueOf(rs.getString("unidade_cobranca")),
                                         rs.getBigDecimal("preco_unitario"),
-                                        (Integer) rs.getObject("duracao_sessao_minutos"))));
+                                        (Integer) rs.getObject("duracao_sessao_minutos")),
+                                rs.getLong("versao_foto"),
+                                rs.getLong("versao_foto_arena")));
     }
 }

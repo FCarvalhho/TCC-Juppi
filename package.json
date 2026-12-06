@@ -1,7 +1,15 @@
 {
-  "name": "juppi", "version": "0.1.0", "private": true, "type": "module",
-  "engines": { "node": ">=24.12.0 <25" },
-  "workspaces": ["packages/shared/bff", "packages/web"],
+  "name": "juppi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0 <25"
+  },
+  "workspaces": [
+    "packages/shared/bff",
+    "packages/web"
+  ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "setup": "node scripts/setup.mjs",
@@ -20,5 +28,8 @@
     "check:mobile": "node packages/mobile/node_modules/typescript/bin/tsc --noEmit --project packages/mobile/tsconfig.json",
     "test:mobile": "npm --prefix packages/mobile test",
     "lint:mobile": "npm --prefix packages/mobile run lint"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }
