@@ -21,7 +21,10 @@ public class JdbcValidacaoModalidadesInteresse implements ValidarModalidadesInte
         if (modalidades.isEmpty()) return true;
         String marcadores = String.join(",", Collections.nCopies(modalidades.size(), "?"));
         return banco.queryForObject(
-                        "SELECT count(*) FROM catalogo.esportes WHERE id IN (" + marcadores + ")",
+                        "SELECT count(*) FROM catalogo.esportes e WHERE e.id IN ("
+                                + marcadores
+                                + ") AND "
+                                + VisibilidadeModalidadeSql.PUBLICA,
                         Integer.class,
                         modalidades.toArray())
                 == modalidades.size();

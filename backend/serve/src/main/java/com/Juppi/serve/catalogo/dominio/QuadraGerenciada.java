@@ -15,7 +15,35 @@ public record QuadraGerenciada(
         boolean ativa,
         List<Esporte> modalidades,
         boolean iluminada,
-        CobrancaEspaco cobranca) {
+        CobrancaEspaco cobranca,
+        long versaoFoto) {
+    public QuadraGerenciada(
+            UUID id,
+            UUID arenaId,
+            String nome,
+            String descricao,
+            String tipoPiso,
+            boolean coberta,
+            BigDecimal precoHora,
+            boolean ativa,
+            List<Esporte> modalidades,
+            boolean iluminada,
+            CobrancaEspaco cobranca) {
+        this(
+                id,
+                arenaId,
+                nome,
+                descricao,
+                tipoPiso,
+                coberta,
+                precoHora,
+                ativa,
+                modalidades,
+                iluminada,
+                cobranca,
+                0);
+    }
+
     public QuadraGerenciada {
         modalidades = List.copyOf(modalidades);
     }

@@ -29,7 +29,8 @@ public class JdbcRepositorioArenas implements RepositorioArenas {
     private static final String CONSULTA =
             """
             SELECT a.id,a.nome,a.descricao,a.endereco,a.bairro,a.cidade,a.estado,a.latitude,a.longitude,
-            a.fuso_horario,a.telefone_contato,a.situacao_publicacao::text,a.proprietario_id,a.ativa
+            a.fuso_horario,a.telefone_contato,a.situacao_publicacao::text,a.proprietario_id,a.ativa,
+            CASE WHEN a.foto_conteudo IS NULL THEN 0 ELSE a.foto_versao END AS versao_foto
             FROM catalogo.arenas a WHERE a.excluido_em IS NULL
             """;
     private static final RowMapper<Arena> MAPEADOR =
@@ -48,7 +49,8 @@ public class JdbcRepositorioArenas implements RepositorioArenas {
                             rs.getString("telefone_contato"),
                             SituacaoPublicacao.valueOf(rs.getString("situacao_publicacao")),
                             rs.getObject("proprietario_id", UUID.class),
-                            rs.getBoolean("ativa"));
+                            rs.getBoolean("ativa"),
+                            rs.getLong("versao_foto"));
 
     @Override
     public Optional<Arena> buscar(UUID id) {
@@ -78,12 +80,42 @@ public class JdbcRepositorioArenas implements RepositorioArenas {
                 CONSULTA
                         + """
                         AND a.situacao_publicacao='PUBLICADA' AND a.ativa
-                        AND position(lower(?) in lower(a.nome))>0 AND position(lower(?) in lower(a.cidade))>0
+                        AND position(catalogo.juppi_normalizar_busca(?) in catalogo.juppi_normalizar_busca(a.nome))>0
+                        AND position(catalogo.juppi_normalizar_busca(?) in catalogo.juppi_normalizar_busca(a.cidade))>0
                         ORDER BY a.nome,a.id LIMIT ? OFFSET ?
                         """,
                 MAPEADOR,
                 nome,
                 cidade,
+                Paginacao.TAMANHO,
+                pagina.deslocamento());
+    }
+
+    @Override
+    public List<Arena> buscarPublicadas(String termo, String cidade, Paginacao pagina) {
+        return jdbc.query(
+                CONSULTA
+                        + """
+                        AND a.ativa AND a.situacao_publicacao='PUBLICADA'
+                        AND EXISTS(SELECT 1 FROM identidade.proprietarios p JOIN identidade.usuarios u ON u.id=p.id
+                          WHERE p.id=a.proprietario_id AND p.situacao_validacao='APROVADA' AND p.excluido_em IS NULL
+                          AND u.ativo AND u.excluido_em IS NULL)
+                        AND position(catalogo.juppi_normalizar_busca(?) in catalogo.juppi_normalizar_busca(a.cidade))>0
+                        AND EXISTS(SELECT 1 FROM catalogo.quadras q
+                          JOIN catalogo.esportes_quadra eq ON eq.quadra_id=q.id AND eq.ativa
+                          JOIN catalogo.esportes e ON e.id=eq.esporte_id
+                          WHERE q.arena_id=a.id AND q.ativa AND q.excluido_em IS NULL
+                          AND (e.global OR EXISTS(SELECT 1 FROM catalogo.esportes_arenas ea WHERE ea.arena_id=a.id AND ea.esporte_id=e.id))
+                          AND (position(catalogo.juppi_normalizar_busca(?) in catalogo.juppi_normalizar_busca(a.nome))>0
+                            OR position(catalogo.juppi_normalizar_busca(?) in catalogo.juppi_normalizar_busca(e.nome))>0))
+                        ORDER BY CASE WHEN catalogo.juppi_normalizar_busca(a.nome)=catalogo.juppi_normalizar_busca(?) THEN 0 ELSE 1 END,
+                          catalogo.juppi_normalizar_busca(a.nome),a.id LIMIT ? OFFSET ?
+                        """,
+                MAPEADOR,
+                cidade,
+                termo,
+                termo,
+                termo,
                 Paginacao.TAMANHO,
                 pagina.deslocamento());
     }

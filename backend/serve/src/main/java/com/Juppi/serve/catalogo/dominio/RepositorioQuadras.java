@@ -26,6 +26,8 @@ public interface RepositorioQuadras {
 
     boolean esporteExiste(int esporte);
 
+    boolean modalidadePermitidaNaArena(UUID arena, int esporte);
+
     boolean modalidadeDisponivel(UUID quadra, int esporte);
 
     boolean haQuadraPublicavel(UUID arena);

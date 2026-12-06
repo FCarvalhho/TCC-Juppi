@@ -31,6 +31,7 @@ public final class ServicoBuscaQuadras implements BuscarQuadras {
                         && f.inicio() != null
                         && f.fim() != null
                         && f.inicio().isBefore(f.fim())
+                        && (f.modalidade() == null || f.modalidade().length() <= 50)
                         && (f.precoMin() == null || f.precoMin().signum() >= 0)
                         && (f.precoMax() == null || f.precoMax().signum() >= 0)
                         && (f.precoMin() == null

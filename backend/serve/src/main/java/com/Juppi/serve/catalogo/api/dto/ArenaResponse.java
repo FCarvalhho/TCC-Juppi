@@ -1,7 +1,9 @@
 package com.Juppi.serve.catalogo.api.dto;
 
+import com.Juppi.serve.catalogo.api.UrlsFotosCatalogo;
 import com.Juppi.serve.catalogo.dominio.Arena;
 import com.Juppi.serve.catalogo.dominio.SituacaoPublicacao;
+import com.Juppi.serve.catalogo.dominio.TipoRecursoCatalogo;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -20,7 +22,8 @@ public record ArenaResponse(
         String telefoneContato,
         SituacaoPublicacao situacao,
         UUID proprietarioId,
-        boolean ativa) {
+        boolean ativa,
+        String fotoUrl) {
 
     public static ArenaResponse de(Arena a) {
         return new ArenaResponse(
@@ -37,6 +40,7 @@ public record ArenaResponse(
                 a.telefoneContato(),
                 a.situacao(),
                 a.proprietarioId(),
-                a.ativa());
+                a.ativa(),
+                UrlsFotosCatalogo.publica(TipoRecursoCatalogo.ARENA, a.id(), a.versaoFoto()));
     }
 }

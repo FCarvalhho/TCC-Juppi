@@ -39,6 +39,19 @@ public final class ServicoConsultaCatalogo implements ConsultarCatalogo {
     }
 
     @Override
+    public List<Arena> buscar(String termo, String cidade, int pagina) {
+        exigir(
+                termo != null
+                        && !termo.isBlank()
+                        && termo.length() <= 100
+                        && cidade != null
+                        && cidade.length() <= 100,
+                ENTRADA_INVALIDA,
+                "Informe um termo de busca de até 100 caracteres e uma cidade válida.");
+        return arenas.buscarPublicadas(termo.strip(), cidade.strip(), new Paginacao(pagina));
+    }
+
+    @Override
     public Arena arena(UUID id) {
         Arena arena = arenas.buscar(id).orElseThrow(() -> FalhaNegocio.naoEncontrado("Arena"));
         exigir(arena.publicada(), NAO_ENCONTRADO, "Arena não encontrada.");

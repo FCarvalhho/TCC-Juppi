@@ -11,7 +11,31 @@ public record QuadraDisponivel(
         BigDecimal distanciaKm,
         BigDecimal precoHora,
         boolean iluminada,
-        CobrancaEspaco cobranca) {
+        CobrancaEspaco cobranca,
+        long versaoFoto,
+        long versaoFotoArena) {
+    public QuadraDisponivel(
+            UUID quadraId,
+            UUID arenaId,
+            String nomeArena,
+            String nomeQuadra,
+            BigDecimal distanciaKm,
+            BigDecimal precoHora,
+            boolean iluminada,
+            CobrancaEspaco cobranca) {
+        this(
+                quadraId,
+                arenaId,
+                nomeArena,
+                nomeQuadra,
+                distanciaKm,
+                precoHora,
+                iluminada,
+                cobranca,
+                0,
+                0);
+    }
+
     public QuadraDisponivel(
             UUID quadraId,
             UUID arenaId,

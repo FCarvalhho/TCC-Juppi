@@ -14,7 +14,25 @@ public record Quadra(
         int esporteId,
         String esporte,
         boolean iluminada,
-        CobrancaEspaco cobranca) {
+        CobrancaEspaco cobranca,
+        long versaoFoto) {
+    public Quadra(
+            UUID id,
+            UUID arenaId,
+            String nome,
+            String descricao,
+            String tipoPiso,
+            boolean coberta,
+            BigDecimal precoHora,
+            int esporteId,
+            String esporte,
+            boolean iluminada,
+            CobrancaEspaco cobranca) {
+        this(
+                id, arenaId, nome, descricao, tipoPiso, coberta, precoHora, esporteId, esporte,
+                iluminada, cobranca, 0);
+    }
+
     public Quadra(
             UUID id,
             UUID arenaId,

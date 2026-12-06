@@ -1,80 +1,89 @@
-name: juppi-mvp
 services:
-  db:
-    image: postgres:18-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: juppi_mvp
-      POSTGRES_USER: ${JUPPI_MVP_DB_USER:-juppi_mvp}
-      POSTGRES_PASSWORD: ${JUPPI_MVP_DB_PASSWORD:?Defina JUPPI_MVP_DB_PASSWORD no .env}
-    ports:
-      - "127.0.0.1:${JUPPI_MVP_DB_PORT:-5434}:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 5s
-      timeout: 3s
-      retries: 15
-    volumes:
-      - dados-mvp:/var/lib/postgresql
   backend:
-    build: ./backend/serve
+    build:
+      context: ./backend/serve
+      dockerfile: Dockerfile
     restart: unless-stopped
-    environment:
-      SERVER_PORT: 8082
-      JUPPI_MVP_DB_URL: jdbc:postgresql://db:5432/juppi_mvp
-      JUPPI_MVP_DB_USER: ${JUPPI_MVP_DB_USER:-juppi_mvp}
-      JUPPI_MVP_DB_PASSWORD: ${JUPPI_MVP_DB_PASSWORD:?Defina JUPPI_MVP_DB_PASSWORD no .env}
-      JUPPI_CORS_ORIGINS: ${JUPPI_CORS_ORIGINS:-http://localhost:5173,http://localhost:19006}
-      JUPPI_ADMIN_INICIALIZAR: ${JUPPI_ADMIN_INICIALIZAR:-false}
-      JUPPI_ADMIN_EMAIL: ${JUPPI_ADMIN_EMAIL:-}
-      JUPPI_ADMIN_SENHA: ${JUPPI_ADMIN_SENHA:-}
-      JUPPI_EXPIRACAO_HABILITADA: ${JUPPI_EXPIRACAO_HABILITADA:-true}
-      JUPPI_PAGAMENTOS_HABILITADO: ${JUPPI_PAGAMENTOS_HABILITADO:-false}
-      JUPPI_ASAAS_API_KEY: ${JUPPI_ASAAS_API_KEY:-}
-      JUPPI_ASAAS_WEBHOOK_TOKEN: ${JUPPI_ASAAS_WEBHOOK_TOKEN:-}
-      JUPPI_PAGAMENTOS_URL_RETORNO: ${JUPPI_PAGAMENTOS_URL_RETORNO:-http://localhost:5173}
-      JUPPI_GEOAPIFY_API_KEY: ${JUPPI_GEOAPIFY_API_KEY:-}
-      JUPPI_RECUPERACAO_MINUTOS: ${JUPPI_RECUPERACAO_MINUTOS:-30}
-      JUPPI_RECUPERACAO_URL: ${JUPPI_RECUPERACAO_URL:-http://localhost:5173/redefinir-senha}
-      JUPPI_SMTP_HOST: ${JUPPI_SMTP_HOST:-}
-      JUPPI_SMTP_PORTA: ${JUPPI_SMTP_PORTA:-587}
-      JUPPI_SMTP_USUARIO: ${JUPPI_SMTP_USUARIO:-}
-      JUPPI_SMTP_SENHA: ${JUPPI_SMTP_SENHA:-}
-      JUPPI_SMTP_TLS: ${JUPPI_SMTP_TLS:-true}
-      JUPPI_EMAIL_REMETENTE: ${JUPPI_EMAIL_REMETENTE:-}
-    depends_on:
-      db:
-        condition: service_healthy
     ports:
-      - "127.0.0.1:${JUPPI_MVP_API_PORT:-8082}:8082"
-  proxy-webhook-asaas:
-    profiles: ["tunel"]
-    build: ./infraestrutura/tunel-asaas
-    restart: unless-stopped
+      - "8081:8081"
+    env_file:
+      - path: ./backend/serve/.env
+        format: raw
     environment:
-      JUPPI_TUNEL_BACKEND_URL: http://backend:8082
+      - SERVER_PORT=8081
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db-mvp:5432/juppi_mvp
     depends_on:
-      backend:
-        condition: service_started
-    read_only: true
-    cap_drop: ["ALL"]
-    security_opt: ["no-new-privileges:true"]
-  tunel-asaas:
-    profiles: ["tunel"]
-    image: cloudflare/cloudflared:2026.11.2
-    restart: "no"
-    command:
-      - tunnel
-      - --no-autoupdate
-      - --protocol
-      - http2
-      - --url
-      - http://proxy-webhook-asaas:8080
-    depends_on:
-      proxy-webhook-asaas:
+      db-mvp:
         condition: service_healthy
-    read_only: true
-    cap_drop: ["ALL"]
-    security_opt: ["no-new-privileges:true"]
+
+  studio:
+    image: supabase/studio:latest
+    restart: unless-stopped
+    healthcheck:
+      interval: 5s
+      timeout: 10s
+      retries: 6
+      start_period: 20s
+    ports:
+      - "3000:3000"
+    environment:
+      - HOSTNAME=0.0.0.0
+      - STUDIO_DEFAULT_ORGANIZATION=Juppi TCC
+      - STUDIO_DEFAULT_PROJECT=Juppi Local
+      - SUPABASE_URL=http://kong:8000
+      - SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvY2FsaG9zdCIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNjQ0NDU0NDAwLCJleHAiOjE5NTk4MTQ0MDB9.1234567890
+      - SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvY2FsaG9zdCIsInJvbGUiOiJzZXJ2aWNlX3JvbGUiLCJpYXQiOjE2NDQ0NDU0MDAsImV4cHAiOjE5NTk4MTQ0MDB9.1234567890
+    depends_on:
+      - kong
+
+  kong:
+    image: kong:2.8.1
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+      - "8443:8443"
+    environment:
+      - KONG_DATABASE=off
+      - KONG_DECLARATIVE_CONFIG=/var/lib/kong/kong.yml
+      - KONG_DNS_ORDER=LAST,A,CNAME
+      - KONG_PLUGINS=request-transformer,cors,key-auth,acl,basic-auth
+    volumes:
+      - ./supabase/kong.yml:/var/lib/kong/kong.yml
+
+  db:
+    image: supabase/postgres:15.1.0.117
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  db-mvp:
+    image: postgres:17
+    restart: unless-stopped
+    env_file:
+      - path: ./backend/serve/.env
+        format: raw
+    ports:
+      - "127.0.0.1:5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U juppi_mvp -d juppi_mvp"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    volumes:
+      - juppi-mvp-data:/var/lib/postgresql/data
+
 volumes:
-  dados-mvp:
+  db-data:
+  juppi-mvp-data:
