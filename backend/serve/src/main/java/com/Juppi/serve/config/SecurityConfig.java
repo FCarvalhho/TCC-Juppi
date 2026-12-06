@@ -80,6 +80,8 @@ public class SecurityConfig {
                                         HttpMethod.GET,
                                         "/api/v1/saude",
                                         "/api/v1/catalogo/esportes",
+                                        "/api/v1/catalogo/modalidades",
+                                        "/api/v1/catalogo/busca",
                                         "/api/v1/catalogo/quadras-disponiveis",
                                         "/api/v1/catalogo/arenas",
                                         "/api/v1/catalogo/arenas/*",

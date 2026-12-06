@@ -13,6 +13,8 @@ public interface ConsultarCatalogo {
 
     List<Arena> arenas(String nome, String cidade, int pagina);
 
+    List<Arena> buscar(String termo, String cidade, int pagina);
+
     Arena arena(UUID id);
 
     List<Quadra> quadras(UUID arena);

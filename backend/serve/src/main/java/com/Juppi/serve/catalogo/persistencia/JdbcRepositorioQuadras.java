@@ -113,7 +113,7 @@ public class JdbcRepositorioQuadras implements RepositorioQuadras {
     @Override
     public List<Esporte> esportes() {
         return jdbc.query(
-                "SELECT id,nome FROM catalogo.esportes ORDER BY nome",
+                "SELECT id,nome FROM catalogo.esportes WHERE global ORDER BY nome",
                 (rs, n) -> new Esporte(rs.getInt("id"), rs.getString("nome")));
     }
 
@@ -124,6 +124,20 @@ public class JdbcRepositorioQuadras implements RepositorioQuadras {
                         "SELECT EXISTS(SELECT 1 FROM catalogo.esportes WHERE id=?)",
                         Boolean.class,
                         esporte));
+    }
+
+    @Override
+    public boolean modalidadePermitidaNaArena(UUID arena, int esporte) {
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject(
+                        """
+                        SELECT EXISTS(SELECT 1 FROM catalogo.esportes e WHERE e.id=?
+                        AND (e.global OR EXISTS(SELECT 1 FROM catalogo.esportes_arenas ea
+                        WHERE ea.esporte_id=e.id AND ea.arena_id=?)))
+                        """,
+                        Boolean.class,
+                        esporte,
+                        arena));
     }
 
     @Override

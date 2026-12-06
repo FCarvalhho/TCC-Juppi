@@ -49,7 +49,7 @@ public final class ServicoGestaoQuadras implements GerenciarQuadras {
         var normalizados = politica.normalizar(dados);
         return transacoes.executar(() -> {
             autorizacao.bloquearArenaDoUsuario(usuario, arena);
-            validarModalidades(normalizados);
+            validarModalidades(arena, normalizados);
             var quadra = quadras.criar(arena, normalizados);
             auditoria.registrar(
                     usuario,
@@ -68,7 +68,7 @@ public final class ServicoGestaoQuadras implements GerenciarQuadras {
             var contexto = autorizacao.quadraDoUsuario(usuario, quadra);
             autorizacao.bloquearArenaDoUsuario(usuario, contexto.arenaId());
             var atual = consultar(usuario, quadra);
-            validarModalidades(normalizados);
+            validarModalidades(contexto.arenaId(), normalizados);
             for (var modalidade : atual.modalidades()) {
                 exigir(
                         normalizados.esporteIds().contains(modalidade.id())
@@ -95,10 +95,11 @@ public final class ServicoGestaoQuadras implements GerenciarQuadras {
         return quadras.buscarGestao(quadra).orElseThrow(() -> FalhaNegocio.naoEncontrado("Quadra"));
     }
 
-    private void validarModalidades(DadosQuadra dados) {
+    private void validarModalidades(UUID arena, DadosQuadra dados) {
         exigir(
-                dados.esporteIds().stream().allMatch(quadras::esporteExiste),
+                dados.esporteIds().stream()
+                        .allMatch(esporte -> quadras.modalidadePermitidaNaArena(arena, esporte)),
                 ENTRADA_INVALIDA,
-                "Modalidade não cadastrada.");
+                "Modalidade não disponível para esta arena.");
     }
 }

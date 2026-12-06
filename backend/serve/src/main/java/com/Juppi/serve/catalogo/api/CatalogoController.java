@@ -55,6 +55,14 @@ public class CatalogoController {
         return catalogo.arenas(nome, cidade, pagina).stream().map(ArenaResponse::de).toList();
     }
 
+    @GetMapping("/busca")
+    public List<ArenaResponse> buscarArenas(
+            @RequestParam String termo,
+            @RequestParam(defaultValue = "") String cidade,
+            @RequestParam(defaultValue = "0") int pagina) {
+        return catalogo.buscar(termo, cidade, pagina).stream().map(ArenaResponse::de).toList();
+    }
+
     @GetMapping("/arenas/{id}")
     public ArenaResponse arena(@PathVariable UUID id) {
         return ArenaResponse.de(catalogo.arena(id));

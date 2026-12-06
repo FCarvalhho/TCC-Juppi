@@ -18,7 +18,7 @@ WORKDIR /app
 COPY --from=build /app/build/libs/serve-0.0.1-SNAPSHOT.jar app.jar
 
 # Expõe a porta padrão da aplicação
-EXPOSE 8081
+EXPOSE 8082
 
 # Comando para iniciar a aplicação
 ENTRYPOINT ["java", "-jar", "app.jar"]

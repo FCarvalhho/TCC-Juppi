@@ -16,6 +16,8 @@ public interface RepositorioArenas {
 
     List<Arena> listarPublicadas(String nome, String cidade, Paginacao pagina);
 
+    List<Arena> buscarPublicadas(String termo, String cidade, Paginacao pagina);
+
     List<Arena> listarDoProprietario(UUID proprietario);
 
     List<Arena> listarAdministrativas(Paginacao pagina);

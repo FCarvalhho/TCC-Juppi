@@ -31,6 +31,11 @@ public class JdbcRepositorioBuscaQuadras implements RepositorioBuscaQuadras {
                 FROM catalogo.juppi_buscar_espacos_disponiveis(?,?,?,?,?,?,?,?,?,?) b
                 JOIN catalogo.quadras q ON q.id=b.quadra_id
                 JOIN catalogo.arenas a ON a.id=q.arena_id
+                WHERE EXISTS(SELECT 1 FROM catalogo.esportes_quadra eq JOIN catalogo.esportes e ON e.id=eq.esporte_id
+                  WHERE eq.quadra_id=q.id AND eq.ativa
+                  AND (e.global OR EXISTS(SELECT 1 FROM catalogo.esportes_arenas ea WHERE ea.esporte_id=e.id AND ea.arena_id=q.arena_id))
+                  AND (?::int IS NULL OR eq.esporte_id=?)
+                  AND (?::varchar IS NULL OR position(catalogo.juppi_normalizar_busca(?) in catalogo.juppi_normalizar_busca(e.nome))>0))
                 """,
                 ps -> {
                     ps.setBigDecimal(1, f.latitude());
@@ -51,6 +56,14 @@ public class JdbcRepositorioBuscaQuadras implements RepositorioBuscaQuadras {
                         unidade = UnidadeCobranca.POR_HORA;
                     if (unidade == null) ps.setNull(10, Types.VARCHAR);
                     else ps.setString(10, unidade.name());
+                    ps.setObject(11, f.esporteId(), Types.INTEGER);
+                    ps.setObject(12, f.esporteId(), Types.INTEGER);
+                    String modalidade =
+                            f.modalidade() == null || f.modalidade().isBlank()
+                                    ? null
+                                    : f.modalidade().strip();
+                    ps.setString(13, modalidade);
+                    ps.setString(14, modalidade);
                 },
                 (rs, n) ->
                         new QuadraDisponivel(

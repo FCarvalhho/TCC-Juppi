@@ -1,4 +1,4 @@
-param([string]$Docker)
+﻿param([string]$Docker)
 $ErrorActionPreference='Stop'
 $juppiRaiz=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 if(-not $Docker){
@@ -23,7 +23,7 @@ function Obter-PortaLivre {
     $juppiListener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
     $juppiListener.Start();$juppiPorta=$juppiListener.LocalEndpoint.Port;$juppiListener.Stop();return $juppiPorta
 }
-$juppiArgumentos=@('compose','-p',$juppiProjeto,'-f',(Join-Path $PSScriptRoot 'compose-verificacao.yaml'),'--env-file',$juppiArquivoAmbiente)
+$juppiArgumentos=@('compose','-p',$juppiProjeto,'-f',(Join-Path $juppiRaiz 'docker-compose.yml'),'--env-file',$juppiArquivoAmbiente)
 $juppiCriacaoIniciada=$false
 try {
     foreach($juppiNome in $juppiVariaveis){[Environment]::SetEnvironmentVariable($juppiNome,'','Process')}
@@ -57,7 +57,7 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Falha ao consultar Flyway no banco do contêiner.'}
     $juppiHistorico | Set-Content -LiteralPath (Join-Path $juppiResultados 'flyway.csv') -Encoding utf8
     $juppiMigracoes=@($juppiHistorico | ConvertFrom-Csv)
-    if($juppiMigracoes.Count -ne 14 -or @($juppiMigracoes | Where-Object { $_.success -ne 't' }).Count -gt 0){throw 'Histórico Flyway inesperado; confira flyway.csv.'}
+    if($juppiMigracoes.Count -ne 16 -or @($juppiMigracoes | Where-Object { $_.success -ne 't' }).Count -gt 0){throw 'Histórico Flyway inesperado; confira flyway.csv.'}
     $juppiJava=& $Docker @juppiArgumentos exec -T backend java --version
     if($LASTEXITCODE -ne 0){throw 'Falha ao consultar a versão Java da imagem.'}
     $juppiJava | Set-Content -LiteralPath (Join-Path $juppiResultados 'java.txt') -Encoding utf8

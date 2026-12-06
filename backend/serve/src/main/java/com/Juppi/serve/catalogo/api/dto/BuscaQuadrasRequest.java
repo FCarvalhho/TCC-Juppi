@@ -24,7 +24,8 @@ public record BuscaQuadrasRequest(
         @DecimalMin("0") BigDecimal precoMin,
         @DecimalMin("0") BigDecimal precoMax,
         @Size(max = 100) String bairro,
-        UnidadeCobranca unidadeCobranca) {
+        UnidadeCobranca unidadeCobranca,
+        @Size(max = 50) String modalidade) {
     public BuscaQuadrasRequest {
         if (raioKm == null) raioKm = BigDecimal.valueOf(20);
     }
@@ -40,6 +41,7 @@ public record BuscaQuadrasRequest(
                 precoMin,
                 precoMax,
                 bairro,
-                unidadeCobranca);
+                unidadeCobranca,
+                modalidade);
     }
 }
