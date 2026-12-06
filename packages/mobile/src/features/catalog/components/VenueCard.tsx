@@ -22,7 +22,7 @@ export function VenueCard({ venue, location, onPress, variant = 'list' }: Props)
     { backgroundColor: colors.surface, borderColor: colors.border }]}>
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Ver ${venue.name}, ${venue.neighborhood}, ${venue.city}, a partir de R$ ${venue.pricePerHour} por hora, ${availability.toLowerCase()}`}
+      accessibilityLabel={`Ver ${venue.name}, ${venue.neighborhood}, ${venue.city}, a partir de R$ ${venue.pricePerHour} por ${venue.unit==='POR_SESSAO'?'sessão':'hora'}, ${availability.toLowerCase()}`}
       onPress={onPress}
       style={({ pressed }) => [styles.mainAction, featured ? styles.featuredAction : styles.listAction, { opacity: pressed ? 0.86 : 1 }]}
     >
@@ -38,7 +38,7 @@ export function VenueCard({ venue, location, onPress, variant = 'list' }: Props)
       <Text style={[styles.rating, { color: colors.text }]}>{venue.reputationUnavailable?'Avaliações indisponíveis':`★ ${venue.rating.toFixed(1)} (${venue.reviewCount} avaliações)`}</Text>
       {distance && <Text style={[styles.distance, { color: colors.textMuted }]} numberOfLines={1}>⌖ {distance}</Text>}
       <View style={styles.tags}>
-        {venue.categories.map((category) => <Text key={category} style={[styles.tag, { backgroundColor: colors.surfaceMuted, color: colors.primary }]}>{CATEGORY_LABELS[category]}</Text>)}
+        {venue.categories.map((category) => <Text key={category} style={[styles.tag, { backgroundColor: colors.surfaceMuted, color: colors.primary }]}>{CATEGORY_LABELS[category]??category}</Text>)}
       </View>
       <View style={styles.footer}>
         <View style={[styles.pricePill, { borderColor: colors.primary }]}>

@@ -52,9 +52,13 @@ export function BusinessSubmitScreen({ service }: { service: BusinessService }) 
         <Text style={{ color: colors.textMuted }}>{venue.amenities.join(' · ') || 'Sem comodidades informadas'}</Text>
         {!!venue.description && <Text style={{ color: colors.text }}>{venue.description}</Text>}</View>
     </View> : <Text style={{ color: colors.error }}>Cadastro não encontrado.</Text>}
-    {!!venue && <View style={{ marginTop: 16, gap: 8 }}><PrimaryButton label={courtPhoto || venue.photoUri ? 'Trocar foto da quadra' : 'Adicionar foto da quadra'} secondary disabled={saving} onPress={() => void selectCatalogPhoto().then(photo => { if (photo) { setCourtPhoto(photo); setError(''); } }).catch(cause => setError(cause instanceof Error ? cause.message : 'Não foi possível escolher a foto.'))} />
+    {!!venue && <View style={{ marginTop: 16, gap: 10 }}><Text style={{color:colors.text,fontWeight:'800',fontSize:18}}>Fotos do catálogo</Text>
+      <Text style={{color:colors.textMuted}}>A quadra e a arena têm fotos principais separadas. Confira a prévia e salve o cadastro para enviar as imagens.</Text>
+      <PrimaryButton label={courtPhoto || venue.photoUri ? 'Trocar foto da quadra' : 'Adicionar foto da quadra'} secondary disabled={saving} onPress={() => void selectCatalogPhoto().then(photo => { if (photo) { setCourtPhoto(photo); setError(''); } }).catch(cause => setError(cause instanceof Error ? cause.message : 'Não foi possível escolher a foto.'))} />
+      {!!courtPhoto && <PrimaryButton label="Descartar foto escolhida da quadra" secondary disabled={saving} onPress={() => setCourtPhoto(null)} />}
       <PrimaryButton label={arenaPhoto ? 'Trocar foto da arena' : 'Adicionar foto da arena'} secondary disabled={saving} onPress={() => void selectCatalogPhoto().then(photo => { if (photo) { setArenaPhoto(photo); setError(''); } }).catch(cause => setError(cause instanceof Error ? cause.message : 'Não foi possível escolher a foto.'))} />
       {!!arenaPhoto && <Image source={{uri:arenaPhoto.uri}} style={{width:'100%',height:130,borderRadius:12}} resizeMode="cover" accessibilityLabel="Prévia da foto da arena" />}
+      {!!arenaPhoto && <PrimaryButton label="Descartar foto escolhida da arena" secondary disabled={saving} onPress={() => setArenaPhoto(null)} />}
       <Text style={{ color: colors.textMuted, fontSize: 12 }}>Fotos opcionais · JPG ou PNG · até 2 MB e 4096 × 4096 pixels cada.</Text></View>}
     {loadError && !loading && <PrimaryButton label="Tentar carregar novamente" secondary onPress={retry} />}
     {!!error && <Text accessibilityRole="alert" style={{ color: colors.error, marginTop: 15 }}>{error}</Text>}

@@ -31,7 +31,6 @@ function AppNavigation() {
       }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="welcome" />
-        <Stack.Screen name="recover" />
         <Stack.Screen name="pagamento/retorno" />
         <Stack.Screen name="location-access" />
         <Stack.Screen name="register/index" options={{ headerShown: false }} />

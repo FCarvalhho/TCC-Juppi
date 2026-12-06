@@ -4,28 +4,12 @@ import { useAppTheme } from '@/src/theme/AppThemeProvider';
 import { useCatalog } from '../hooks/useCatalog';
 
 function sportSymbol(name:string){return /futebol|futsal/i.test(name)?{ios:'soccerball',android:'sports_soccer',web:'sports_soccer'} as const:/beach|tennis|tênis|padel/i.test(name)?{ios:'tennis.racket',android:'sports_tennis',web:'sports_tennis'} as const:{ios:'sportscourt',android:'sports',web:'sports'} as const;}
-
-
-
-
 export function CatalogFilters({ catalog }: { catalog: ReturnType<typeof useCatalog> }) {
   const { colors } = useAppTheme();
-  const categories=[{value:null,label:'Todos',icon:{ios:'square.grid.2x2',android:'grid_view',web:'grid_view'} as const},...catalog.sports.map(sport=>({...sport,icon:sportSymbol(sport.label)}))];
+  const sports=[...new Map(catalog.sports.map(sport=>[sport.value,sport])).values()];
+  const categories=[{value:null,label:'Todos',icon:{ios:'square.grid.2x2',android:'grid_view',web:'grid_view'} as const},...sports.map(sport=>({...sport,icon:sportSymbol(sport.label)}))];
 
   return <View style={styles.container}>
-    <Text style={[styles.heading, { color: colors.text }]}>Escolha seu esporte</Text>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-      {categories.map((category) => {
-        const selected = catalog.category === category.value;
-        return <Pressable key={category.value ?? 'all'} accessibilityRole="button" accessibilityLabel={`Filtrar por ${category.label}`}
-          accessibilityState={{ selected }} onPress={() => catalog.setCategory(category.value)} style={styles.category}>
-          <View style={[styles.iconTile, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border }]}>
-            <SymbolView name={category.icon} size={28} tintColor={selected ? colors.background : colors.primary} />
-          </View>
-          <Text numberOfLines={2} style={[styles.categoryLabel, { color: selected ? colors.primary : colors.text }]}>{category.label}</Text>
-        </Pressable>;
-      })}
-    </ScrollView>
     <View style={styles.filterRow}>
       <TextInput accessibilityLabel="Filtrar por bairro" placeholder="Bairro" placeholderTextColor={colors.textMuted}
         value={catalog.neighborhood} onChangeText={catalog.setNeighborhood}
@@ -53,12 +37,25 @@ export function CatalogFilters({ catalog }: { catalog: ReturnType<typeof useCata
       <Text style={{ color: colors.primary }}>{catalog.locating ? 'Atualizando localização...' : 'Atualizar localização'}</Text>
     </Pressable>}
     {!!catalog.locationMessage && <Text style={[styles.message, { color: colors.textMuted }]}>{catalog.locationMessage}</Text>}
+    <Text style={[styles.heading, { color: colors.text }]}>Escolha seu esporte</Text>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      {categories.map((category) => {
+        const selected = catalog.category === category.value;
+        return <Pressable key={category.value ?? 'all'} accessibilityRole="button" accessibilityLabel={`Filtrar por ${category.label}`}
+          accessibilityState={{ selected }} onPress={() => catalog.setCategory(category.value)} style={styles.category}>
+          <View style={[styles.iconTile, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border }]}>
+            <SymbolView name={category.icon} size={28} tintColor={selected ? colors.background : colors.primary} />
+          </View>
+          <Text numberOfLines={2} style={[styles.categoryLabel, { color: selected ? colors.primary : colors.text }]}>{category.label}</Text>
+        </Pressable>;
+      })}
+    </ScrollView>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  container: { marginTop: 28 },
-  heading: { fontSize: 19, fontWeight: '800', marginBottom: 12 },
+  container: { marginTop: 16 },
+  heading: { fontSize: 19, fontWeight: '800', marginTop: 20, marginBottom: 12 },
   chips: { gap: 13, paddingBottom: 14 },
   category: { width: 72, minHeight: 91, alignItems: 'center', gap: 7 },
   iconTile: { width: 58, height: 58, borderWidth: 1, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },

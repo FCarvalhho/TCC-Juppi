@@ -11,11 +11,19 @@ import { useWorkspace, type Page, type Row } from '../../live/useWorkspace';
 import { detailEntries, heading, links } from '../../live/view';
 import { CatalogPhotoControl } from '../components/CatalogPhotoControl';
 
-export function OperationsScreen({initial,initialBooking}:{initial:Page;initialBooking?:{quadraId:string;esporteId?:number}}) {
+export function OperationsScreen({initial,initialBooking,initialEdit}:{initial:Page;initialBooking?:{quadraId:string;esporteId?:number};initialEdit?:{kind:'arena'|'court';id:string}}) {
   const router=useRouter();
   const {forgetSession}=useAuthSession();
   const w=useWorkspace(initial,forgetSession);
   const bookingOpened=useRef(false);
+  const editOpened=useRef(false);
+  useEffect(()=>{
+    if(!initialEdit||editOpened.current||!w.ready||w.busy||!w.owner)return;
+    const row=w.rows.find(item=>String(item.id)===initialEdit.id);
+    if(!row)return;
+    const action=w.actions(row).find(item=>item.id===(initialEdit.kind==='arena'?'atualizarArena':'atualizarQuadra'));
+    if(action){editOpened.current=true;w.chooseAction(action);}
+  },[w,initialEdit]);
   useEffect(()=>{if(!initialBooking||!w.ready||!w.owner||w.busy||bookingOpened.current)return;bookingOpened.current=true;w.chooseAction({id:'registrar',label:'Agendar reserva presencial',schema:'RegistroPresencialRequest',params:{arena:initial.id!},initial:{modoInicio:'AGENDADO',quantidadeHoras:1,quadraId:initialBooking.quadraId,...(initialBooking.esporteId?{esporteId:initialBooking.esporteId}:{})}});},[w,initial,initialBooking]);
   const {colors}=useAppTheme();
   const [dirty,setDirty]=useState(false);

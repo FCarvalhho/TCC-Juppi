@@ -1,9 +1,11 @@
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
-import { distanceKm, type Coordinates } from '../lib/geo';
+import { AppState } from 'react-native';
+import type { Coordinates } from '../lib/geo';
 import { readDeviceLocation } from '../services/deviceLocationService';
+import { filterVenues, type CatalogSort } from '../services/catalogFilters';
 import type { CatalogService, CatalogSnapshot, SportCategory, Venue } from '../types/catalog';
 
-export type CatalogSort = 'recommended' | 'price-low' | 'price-high' | 'distance';
+export type { CatalogSort } from '../services/catalogFilters';
 
 export function useCatalog(service: CatalogService) {
   const lastLocation = useRef<Coordinates | null>(null);
@@ -40,6 +42,10 @@ export function useCatalog(service: CatalogService) {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [load]);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') void reload(); });
+    return () => subscription.remove();
+  }, [reload]);
 
   async function useCurrentLocation(forceRefresh = false) {
     if (!forceRefresh && lastLocation.current) {
@@ -65,24 +71,17 @@ export function useCatalog(service: CatalogService) {
     } finally { setLocating(false); }
   }
 
-  function clearLocation() { setLocation(null); setLocationMessage(''); }
+  function clearLocation() { setLocation(null); setSort('recommended'); setLocationMessage(''); }
+  function chooseAvailability(value: boolean) { setAvailableOnly(value); if (value) void reload(); }
+  function clearFilters() {
+    setQuery(''); setNeighborhood(''); setCategory(null); setAvailableOnly(false);
+    setMaxPrice(null); setSort('recommended'); setLocation(null); setLocationMessage(''); setRadiusKm(10);
+  }
 
-  const filtered = useMemo(() => venues.filter((venue) => {
-    const term = query.trim().toLocaleLowerCase('pt-BR');
-    const area = neighborhood.trim().toLocaleLowerCase('pt-BR');
-    return (!term || `${venue.name} ${venue.neighborhood} ${venue.categories.join(' ')}`.toLocaleLowerCase('pt-BR').includes(term))
-      && (!area || venue.neighborhood.toLocaleLowerCase('pt-BR').includes(area))
-      && (!category || venue.categories.includes(category))
-      && (!availableOnly || venue.availableToday)
-      && (maxPrice === null || venue.pricePerHour <= maxPrice)
-      && (!location || distanceKm(location, venue) <= radiusKm);
-  }).sort((a, b) => sort === 'price-high' ? b.pricePerHour - a.pricePerHour
-    : sort === 'price-low' ? a.pricePerHour - b.pricePerHour
-      : sort === 'distance' && location ? distanceKm(location, a) - distanceKm(location, b)
-        : Number(b.availableToday) - Number(a.availableToday) || a.pricePerHour - b.pricePerHour),
+  const filtered = useMemo(() => filterVenues(venues, {query,neighborhood,category,availableOnly,maxPrice,sort,location,radiusKm}),
   [venues, query, neighborhood, category, availableOnly, maxPrice, sort, location, radiusKm]);
 
-  return { filtered, loading, error, notice, sports, reload, query, setQuery, neighborhood, setNeighborhood,
-    category, setCategory, availableOnly, setAvailableOnly, maxPrice, setMaxPrice, sort, setSort, location, radiusKm, setRadiusKm,
+  return { filtered, loading, error, notice, sports, reload, clearFilters, query, setQuery, neighborhood, setNeighborhood,
+    category, setCategory, availableOnly, setAvailableOnly:chooseAvailability, maxPrice, setMaxPrice, sort, setSort, location, radiusKm, setRadiusKm,
     locating, locationMessage, useCurrentLocation, clearLocation };
 }

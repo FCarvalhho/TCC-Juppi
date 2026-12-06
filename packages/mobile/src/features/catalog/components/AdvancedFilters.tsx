@@ -19,11 +19,11 @@ export function AdvancedFilters({ visible, onClose, catalog }: Props) {
         <View style={styles.header}><Text style={[styles.title, { color: colors.text }]}>Filtros e ordenação</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Fechar filtros" onPress={onClose} style={styles.close}><Text style={{ color: colors.primary, fontSize: 23 }}>×</Text></Pressable></View>
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={[styles.label, { color: colors.text }]}>Preço por hora</Text>
+          <Text style={[styles.label, { color: colors.text }]}>Preço por hora ou sessão</Text>
           <View style={styles.options}>{prices.map((option) => <Chip key={option.label} label={option.label} selected={catalog.maxPrice === option.value} onPress={() => catalog.setMaxPrice(option.value)} />)}</View>
           <Text style={[styles.label, { color: colors.text }]}>Ordenar por</Text>
-          <View style={styles.options}>{sortOptions.map((option) => <Chip key={option.value} label={option.label} selected={catalog.sort === option.value} onPress={() => catalog.setSort(option.value)} />)}</View>
-          <Text style={[styles.hint, { color: colors.textMuted }]}>Para ordenar por distância, ative sua localização no catálogo.</Text>
+          <View style={styles.options}>{sortOptions.map((option) => <Chip key={option.value} label={option.label} disabled={option.value==='distance'&&!catalog.location} selected={catalog.sort === option.value} onPress={() => catalog.setSort(option.value)} />)}</View>
+          {!catalog.location&&<Text style={[styles.hint, { color: colors.textMuted }]}>Ative sua localização no catálogo para ordenar por distância.</Text>}
           <Text style={[styles.label, { color: colors.text }]}>Disponibilidade</Text>
           <Chip label="Somente horários hoje" selected={catalog.availableOnly} onPress={() => catalog.setAvailableOnly(!catalog.availableOnly)} />
         </ScrollView>
@@ -33,10 +33,10 @@ export function AdvancedFilters({ visible, onClose, catalog }: Props) {
   </Modal>;
 }
 
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function Chip({ label, selected, disabled = false, onPress }: { label: string; selected: boolean; disabled?: boolean; onPress: () => void }) {
   const { colors } = useAppTheme();
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
-    style={[styles.chip, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border }]}>
+  return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
+    style={[styles.chip, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border, opacity: disabled ? .5 : 1 }]}>
     <Text style={{ color: selected ? colors.background : colors.text, fontWeight: '700' }}>{label}</Text>
   </Pressable>;
 }

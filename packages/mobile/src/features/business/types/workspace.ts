@@ -3,7 +3,10 @@ import type { Booking } from '../../booking/types/booking';
 import type { BusinessService, BusinessVenue } from './business';
 import type { SportCategory } from '../../catalog/types/catalog';
 
-export type ManagedVenue = BusinessVenue & { id: string; categories: SportCategory[] };
+export type ManagedVenue = BusinessVenue & {
+  id: string; arenaId: string; arenaName: string; categories: SportCategory[];
+  courtActive: boolean; arenaActive: boolean; publicationStatus: string;
+};
 export type WorkspaceDashboard = {
   date: string;
   venues: ManagedVenue[];

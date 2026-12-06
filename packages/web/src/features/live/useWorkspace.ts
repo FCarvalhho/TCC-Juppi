@@ -122,8 +122,6 @@ export function useWorkspace(initialPage:Page={kind:'arenas',title:'Minhas arena
  return {profile,ready,page,rows,hasNext,busy,error,notice,action,fields,menu,owner,athlete,admin,sports,courts,courtUnits,benefits,photo,result,navigate,open,prepare,submit,chooseAction,schemaFor,actions,topActions,refresh,setAction,
   login:()=>open({id:'login',label:'Entrar',schema:'LoginRequest'}),
   register:(owner:boolean)=>open({id:owner?'cadastrarProprietario':'cadastrarAtleta',label:owner?'Criar conta de proprietário':'Criar conta de atleta',schema:owner?'CadastroProprietarioRequest':'CadastroAtletaRequest'}),
-  recover:()=>open({id:'solicitar_1',label:'Recuperar senha',schema:'SolicitarRecuperacaoRequest'}),
-  reset:(token='')=>open({id:'redefinir',label:'Redefinir senha',schema:'RedefinirSenhaRequest',initial:{token}}),
   async logout(){setBusy(true);try{await api.logout();setProfile(null);setRows([]);setAction(null);}catch(e){fail(e);}finally{setBusy(false);}},
   async showPhoto(){try{setPhoto(await api.photo());}catch(e){fail(e);}},
   async uploadPhoto(body:FormData){setBusy(true);try{const current=await api.call<Row>('consultarAtleta');await api.call('foto_1',{body,query:{versao:current.versao}});setNotice('Foto atualizada.');setPhoto('');refresh();}catch(e){fail(e);}finally{setBusy(false);}}

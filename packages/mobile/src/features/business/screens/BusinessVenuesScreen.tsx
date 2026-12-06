@@ -23,10 +23,16 @@ export function BusinessVenuesScreen({ service }: { service: OwnerWorkspaceServi
     <WorkspaceState {...resource} onRetry={resource.refresh} />
     {resource.data?.map((venue) => <View key={venue.id} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Image source={venue.photoUri?{uri:venue.photoUri}:catalogImages[venue.imageKey]} resizeMode="cover" style={styles.photo} accessibilityLabel={`Foto de ${venue.name}`} />
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{venue.name}</Text><Text style={[styles.body, { color: colors.textMuted }]}>{venue.neighborhood} · {venue.city}</Text><Text style={[styles.body, { color: colors.textMuted }]}>{venue.categories.map((category) => CATEGORY_LABELS[category]).join(' · ')}</Text>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{venue.name}</Text><Text style={[styles.body, { color: colors.textMuted }]}>{venue.arenaName} · {venue.neighborhood} · {venue.city}</Text><Text style={[styles.body, { color: colors.textMuted }]}>{venue.categories.map((category) => CATEGORY_LABELS[category]??category).join(' · ')}</Text>
+      <Text style={[styles.body,{color:venue.arenaActive&&venue.courtActive&&venue.publicationStatus==='PUBLICADA'?colors.success:colors.textMuted}]}>
+        Arena: {venue.publicationStatus.replaceAll('_',' ')||'Em análise'} · {venue.arenaActive?'ativa':'pausada'} · Quadra: {venue.courtActive?'ativa':'pausada'}
+      </Text>
+      {venue.publicationStatus!=='PUBLICADA'&&<Text style={[styles.body,{color:colors.textMuted}]}>Para aparecer ao atleta, o gestor precisa estar aprovado e a arena publicada. Confira também os horários da quadra em Gerenciar quadra e horários.</Text>}
       <Text style={[styles.name, { color: colors.primary }]}>{formatMoney(venue.pricePerHour)} / {venue.unit==='POR_SESSAO'?'sessão':'hora'}</Text>
       <Text style={[styles.body, { color: colors.textMuted }]}>{venue.amenities.join(' · ') || 'Sem comodidades informadas'}</Text>
-      <PrimaryButton label={`Editar ${venue.name}`} secondary onPress={() => router.push({ pathname: '/business/setup', params: { id: venue.id } })} />
+      <PrimaryButton label="Editar dados da arena" secondary onPress={() => router.push({pathname:'/manager/operations',params:{arena:venue.arenaId,name:venue.arenaName,edit:'arena'}})} />
+      <PrimaryButton label="Editar quadra, modalidades e preço" secondary onPress={() => router.push({pathname:'/manager/operations',params:{arena:venue.arenaId,name:venue.arenaName,edit:'court',court:venue.id}})} />
+      <PrimaryButton label="Gerenciar quadra e horários" secondary onPress={() => router.push({pathname:'/manager/operations',params:{arena:venue.arenaId,name:venue.arenaName}})} />
     </View>)}
     {resource.data?.length === 0 && <View style={styles.empty}><Text style={[styles.emptyTitle, { color: colors.text }]}>Seu primeiro espaço começa aqui</Text><Text style={[styles.body, { color: colors.textMuted }]}>Use o cadastro para adicionar uma quadra à sua conta e preparar sua publicação no catálogo.</Text></View>}
   </WorkspacePage>;

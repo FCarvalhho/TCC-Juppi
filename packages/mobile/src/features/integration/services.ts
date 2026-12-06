@@ -44,7 +44,10 @@ async function catalogSnapshot():Promise<CatalogSnapshot>{
  const [{rows,failed},sportsResult]=await Promise.all([publicCourts(api,allPages),loadSports().then(items=>({items,failed:false})).catch(()=>({items:[],failed:true}))]);
  const venues=await Promise.all(rows.map(presentVenue));
  const sports=sportsResult.failed?[...new Set(venues.flatMap(v=>v.categories))].map(value=>({value,label:value})):sportsResult.items.map(s=>({value:category(s.nome),label:s.nome??'Modalidade'}));
- return {venues,sports,notice:[failed?'Algumas arenas não puderam ser carregadas. A lista está incompleta.':null,sportsResult.failed?'Não foi possível carregar todas as modalidades.':null].filter(Boolean).join(' ')};
+ const availabilityFailures=venues.filter(venue=>venue.availabilityUnavailable).length;
+ return {venues,sports,notice:[failed?'Algumas arenas não puderam ser carregadas. A lista está incompleta.':null,
+  availabilityFailures?`Não foi possível verificar os horários de ${availabilityFailures} ${availabilityFailures===1?'quadra':'quadras'}; elas não aparecem no filtro Hoje até uma nova consulta.`:null,
+  sportsResult.failed?'Não foi possível carregar todas as modalidades.':null].filter(Boolean).join(' ')};
 }
 export const catalogService: CatalogService = {
  listWithStatus:catalogSnapshot,
@@ -63,7 +66,7 @@ export function clearIntegrationSession(){clearBookingIdentity();}
 export const bookingService=paymentService;
 export const workspaceFactory: WorkspaceServiceFactory = () => {
   const forms = new Map<string,BusinessService>();
-  const listVenues = async () => Promise.all((await courts(true)).map(async ({arena,court}) => {const courtPhoto=(court as typeof court & {fotoUrl?:string}).fotoUrl;const arenaPhoto=(arena as typeof arena & {fotoUrl?:string}).fotoUrl;let photoUri:string|undefined;if(courtPhoto||arenaPhoto)try{photoUri=await api.catalogPhoto(courtPhoto?'court':'arena',courtPhoto?court.id!:arena.id!);}catch{photoUri=undefined;}return {id:court.id!,name:court.nome??'',address:arena.endereco??'',neighborhood:arena.bairro??'',city:arena.cidade??'',state:arena.estado,timeZone:arena.fusoHorario,latitude:String(arena.latitude??''),longitude:String(arena.longitude??''),sport:category(court.esporte),categories:court.modalidades?.map(s=>category(s.nome))??[category(court.esporte)],pricePerHour:court.precoHora??court.precoUnitario??0,unit:court.unidadeCobranca??'POR_HORA' as const,description:court.descricao??'',amenities:[court.iluminada?'Iluminação':'',court.coberta?'Coberta':''].filter(Boolean),imageKey:'football' as const,photoUri,submitted:true};}));
+  const listVenues = async () => Promise.all((await courts(true)).map(async ({arena,court}) => {const courtPhoto=(court as typeof court & {fotoUrl?:string}).fotoUrl;const arenaPhoto=(arena as typeof arena & {fotoUrl?:string}).fotoUrl;let photoUri:string|undefined;if(courtPhoto||arenaPhoto)try{photoUri=await api.catalogPhoto(courtPhoto?'court':'arena',courtPhoto?court.id!:arena.id!);}catch{photoUri=undefined;}return {id:court.id!,arenaId:arena.id!,arenaName:arena.nome??'',courtActive:court.ativa!==false,arenaActive:arena.ativa!==false,publicationStatus:arena.situacao??'',name:court.nome??'',address:arena.endereco??'',neighborhood:arena.bairro??'',city:arena.cidade??'',state:arena.estado,timeZone:arena.fusoHorario,latitude:String(arena.latitude??''),longitude:String(arena.longitude??''),sport:category(court.esporte),categories:court.modalidades?.map(s=>category(s.nome))??[category(court.esporte)],pricePerHour:court.precoHora??court.precoUnitario??0,unit:court.unidadeCobranca??'POR_HORA' as const,description:court.descricao??'',amenities:[court.iluminada?'Iluminação':'',court.coberta?'Coberta':''].filter(Boolean),imageKey:'football' as const,photoUri,submitted:true};}));
   return {listVenues,listBookings:ownerBookings,async dashboard(date){const bookings=(await ownerBookings()).filter(b=>b.date===date);return {date,venues:await listVenues(),bookings,metrics:metrics(bookings)};}, async cancelBooking(id,details){await cancelOwner(id,details);},
     form(id) {
       const key=id??'new';const previous=forms.get(key);if(previous)return previous;

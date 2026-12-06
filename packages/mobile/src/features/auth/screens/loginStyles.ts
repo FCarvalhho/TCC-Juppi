@@ -117,16 +117,6 @@ export function createStyles(colors: Palette) {
     fontSize: 15,
     minHeight: 54,
   },
-  forgotButton: {
-    alignSelf: 'flex-end',
-    marginBottom: 22,
-    marginTop: -3,
-  },
-  forgotText: {
-    color: colors.primary,
-    fontSize: 13,
-    fontWeight: '700',
-  },
   feedback: {
     color: colors.error,
     fontSize: 13,

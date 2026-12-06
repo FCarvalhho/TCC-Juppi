@@ -193,16 +193,6 @@ export function LoginScreen({ service,returnCheckout }: { service: AuthService;r
               </View>
             </View>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                router.push('/recover');
-              }}
-              style={styles.forgotButton}
-            >
-              <Text style={styles.forgotText}>Esqueci minha senha</Text>
-            </Pressable>
-
             {feedback ? (
               <Text style={[styles.feedback, feedbackType === 'success' && styles.successFeedback]}>
                 {feedback}
