@@ -95,11 +95,11 @@ async function main() {
     const port = Number(process.env.BFF_PORT ?? env.BFF_PORT ?? '3333');
     jobs.push({ name: 'BFF', port, url: `http://127.0.0.1:${port}`, cwd: bffDir,
       args: ['--watch', '--env-file-if-exists=.env', 'src/server.ts'] });
-    jobs.push({ name: 'Web', port: 5173, url: 'http://localhost:5173', cwd: resolve(root, 'packages/web'), env:{VITE_EXPO_GO_URL:process.env.VITE_EXPO_GO_URL??`exp://${lanAddress}:8082`},
+    jobs.push({ name: 'Web', port: 5173, url: 'http://localhost:5173', cwd: resolve(root, 'packages/web'), env:{VITE_EXPO_GO_URL:process.env.VITE_EXPO_GO_URL??`exp://${lanAddress}:8083`},
       args: [cliPath('vite', 'packages/web', 'bin/vite.js')] });
   }
-  if (withMobile) jobs.push({ name: 'Mobile (Expo)', port: 8082, url: 'http://localhost:8082', cwd: resolve(root, 'packages/mobile'), env:{REACT_NATIVE_PACKAGER_HOSTNAME:process.env.REACT_NATIVE_PACKAGER_HOSTNAME??lanAddress},
-    args: [cliPath('expo', 'packages/mobile', 'bin/cli'), 'start', '--port', '8082', ...(flags.has('--offline') ? ['--offline'] : [])], interactive: true });
+  if (withMobile) jobs.push({ name: 'Mobile (Expo)', port: 8083, url: 'http://localhost:8083', cwd: resolve(root, 'packages/mobile'), env:{REACT_NATIVE_PACKAGER_HOSTNAME:process.env.REACT_NATIVE_PACKAGER_HOSTNAME??lanAddress},
+    args: [cliPath('expo', 'packages/mobile', 'bin/cli'), 'start', '--port', '8083', ...(flags.has('--offline') ? ['--offline'] : [])], interactive: true });
   await Promise.all(jobs.map(({ name, port }) => assertFreePort(name, port)));
   if (stopping) return;
   if (flags.has('--all')) {

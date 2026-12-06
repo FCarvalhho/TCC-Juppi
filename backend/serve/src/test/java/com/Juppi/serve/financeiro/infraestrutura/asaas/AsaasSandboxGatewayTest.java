@@ -68,6 +68,10 @@ class AsaasSandboxGatewayTest {
     }
 
     CheckoutReserva checkout(MetodoPagamentoOnline metodo) {
+        return checkout(metodo, "Arena", "Quadra");
+    }
+
+    CheckoutReserva checkout(MetodoPagamentoOnline metodo, String nomeArena, String nomeQuadra) {
         UUID id = UUID.randomUUID(), atleta = UUID.randomUUID();
         Instant agora = relogio.instant();
         var r =
@@ -76,8 +80,8 @@ class AsaasSandboxGatewayTest {
                         UUID.randomUUID(),
                         atleta,
                         UUID.randomUUID(),
-                        "Arena",
-                        "Quadra",
+                        nomeArena,
+                        nomeQuadra,
                         1,
                         agora.plusSeconds(86400),
                         agora.plusSeconds(90000),
@@ -126,6 +130,31 @@ class AsaasSandboxGatewayTest {
         assertEquals("CREDIT_CARD", body.path("billingTypes").get(0).asString());
         assertEquals("DETACHED", body.path("chargeTypes").get(0).asString());
         assertFalse(body.has("installment"));
+    }
+
+    @Test
+    void itemCurtoEFixoNaoEnviaNomesDoCatalogoNoPixOuCartao() {
+        var nomes =
+                List.of(
+                        List.of("Alpha Sports Arena", "Quadra de areia 1 - DEMO"),
+                        List.of("Á".repeat(100), "Ç".repeat(50)));
+        for (var metodo : MetodoPagamentoOnline.values()) {
+            for (var par : nomes) {
+                var c = checkout(metodo, par.get(0), par.get(1));
+                gateway.criarCheckout(c);
+                var corpo = json.readTree(pedido.get());
+                var item = corpo.path("items").get(0);
+                assertEquals("Reserva Juppi", item.path("name").asString());
+                assertTrue(item.path("name").asString().length() <= 30);
+                assertEquals("Locação de espaço esportivo", item.path("description").asString());
+                assertFalse(pedido.get().contains(par.get(0)));
+                assertFalse(pedido.get().contains(par.get(1)));
+                assertEquals(c.id().toString(), corpo.path("externalReference").asString());
+                assertEquals(1, item.path("quantity").asInt());
+                assertEquals(
+                        0, c.reserva().precoTotal().compareTo(item.path("value").decimalValue()));
+            }
+        }
     }
 
     @Test

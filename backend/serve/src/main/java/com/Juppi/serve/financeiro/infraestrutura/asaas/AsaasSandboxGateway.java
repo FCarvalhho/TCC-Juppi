@@ -26,6 +26,9 @@ import java.util.Set;
 /** Cliente restrito ao Sandbox; não coleta nem armazena dados de cartão. */
 public final class AsaasSandboxGateway implements GatewayPagamento {
     private static final URI SANDBOX = URI.create("https://api-sandbox.asaas.com/v3/");
+    // O Asaas limita name a 30 caracteres; a identificação fica em externalReference.
+    private static final String NOME_ITEM_CHECKOUT = "Reserva Juppi";
+    private static final String DESCRICAO_ITEM_CHECKOUT = "Locação de espaço esportivo";
     private final HttpClient http;
     private final URI base;
     private final String chave;
@@ -116,8 +119,8 @@ public final class AsaasSandboxGateway implements GatewayPagamento {
                         callback,
                         List.of(
                                 new Item(
-                                        "Reserva " + c.reserva().nomeQuadra(),
-                                        "Locação na " + c.reserva().nomeArena(),
+                                        NOME_ITEM_CHECKOUT,
+                                        DESCRICAO_ITEM_CHECKOUT,
                                         1,
                                         c.reserva().precoTotal())));
         JsonNode resposta = requisitar("POST", "checkouts", pedido);
