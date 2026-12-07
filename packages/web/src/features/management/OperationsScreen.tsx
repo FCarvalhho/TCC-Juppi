@@ -11,7 +11,7 @@ export function OperationsScreen({initial,initialBooking}:{initial:Page;initialB
   const bookingOpened=useRef(false);
   useEffect(()=>{if(!initialBooking||!w.ready||!w.owner||w.busy||bookingOpened.current)return;bookingOpened.current=true;w.chooseAction({id:'registrar',label:'Agendar reserva presencial',schema:'RegistroPresencialRequest',params:{arena:initial.id!},initial:{modoInicio:'AGENDADO',quantidadeHoras:1,quadraId:initialBooking.quadraId,...(initialBooking.esporteId?{esporteId:initialBooking.esporteId}:{})}});},[w,initial,initialBooking]);
   const [dirty,setDirty]=useState(false);
-  function closeForm(){if(!w.busy&&(!dirty||window.confirm('Descartar as alterações não salvas?'))){setDirty(false);w.setAction(null);}}
+  function closeForm(){if(!w.busy&&(!dirty||window.confirm('Descartar as alterações não salvas?'))){setDirty(false);w.closeAction();}}
   useEffect(()=>{if(!dirty||!w.action)return;const prevent=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};window.addEventListener('beforeunload',prevent);return()=>window.removeEventListener('beforeunload',prevent);},[dirty,w.action]);
   const [trail, setTrail] = useState<Page[]>([]);
   const go = (page: Page) => { setTrail([...trail, w.page]); w.navigate(page); };
