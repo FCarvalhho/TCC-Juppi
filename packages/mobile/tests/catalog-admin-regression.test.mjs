@@ -12,6 +12,13 @@ test('catálogo não repete quadra com o mesmo identificador em arenas ou págin
  assert.deepEqual(result.rows.map(row=>row.court.id),['quadra-1','quadra-2']);
 });
 
+test('busca textual consulta só as arenas retornadas pelo backend',async()=>{
+ const consulted=[];
+ const result=await publicCourts({call:async(_route,{params})=>{consulted.push(params.id);return [{id:'quadra-local',modalidades:[{id:42,nome:'Futebol de sabão'}]}];}},async()=>{throw Error('A listagem completa não deve ser chamada.');},[{id:'arena-encontrada'}]);
+ assert.deepEqual(consulted,['arena-encontrada']);
+ assert.equal(result.rows[0].court.modalidades[0].nome,'Futebol de sabão');
+});
+
 test('quadra com mais de uma modalidade aparece uma vez e mantém todos os esportes',async()=>{
  const result=await publicCourts({call:async()=>[
   {id:'quadra-1',esporteId:1,esporte:'Futebol'},

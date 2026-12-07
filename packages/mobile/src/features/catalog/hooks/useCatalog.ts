@@ -9,12 +9,13 @@ export type { CatalogSort } from '../services/catalogFilters';
 
 export function useCatalog(service: CatalogService) {
   const lastLocation = useRef<Coordinates | null>(null);
+  const requestId = useRef(0);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice,setNotice]=useState('');
   const [sports,setSports]=useState<CatalogSnapshot['sports']>([]);
-  const load=useCallback(async():Promise<CatalogSnapshot>=>{if(service.listWithStatus)return service.listWithStatus();const venues=await service.list();return {venues,notice:'',sports:[...new Set(venues.flatMap(v=>v.categories))].map(value=>({value,label:value}))};},[service]);
+  const load=useCallback(async(term:string):Promise<CatalogSnapshot>=>{if(term&&service.searchWithStatus)return service.searchWithStatus(term);if(service.listWithStatus)return service.listWithStatus();const venues=await service.list();return {venues,notice:'',sports:[...new Set(venues.flatMap(v=>v.categories))].map(value=>({value,label:value}))};},[service]);
   const [query, setQuery] = useState('');
   const [neighborhood, setNeighborhood] = useState('');
   const [category, setCategory] = useState<SportCategory | null>(null);
@@ -27,21 +28,20 @@ export function useCatalog(service: CatalogService) {
   const [locationMessage, setLocationMessage] = useState('');
 
   const reload=useCallback(async()=>{
+    const current=++requestId.current;
     await Promise.resolve();
     setLoading(true);
     setError('');
-    try {const result=await load();setVenues(result.venues);setNotice(result.notice);setSports(result.sports); }
-    catch { setError('Não foi possível carregar os espaços.'); }
-    finally { setLoading(false); }
-  },[load]);
+    try {const result=await load(query.trim());if(current===requestId.current){setVenues(result.venues);setNotice(result.notice);setSports(result.sports);} }
+    catch { if(current===requestId.current)setError('Não foi possível carregar os espaços.'); }
+    finally { if(current===requestId.current)setLoading(false); }
+  },[load,query]);
 
   useEffect(() => {
-    let active = true;
-    load().then(result => { if (active) {setVenues(result.venues);setNotice(result.notice);setSports(result.sports);} })
-      .catch(() => { if (active) setError('Não foi possível carregar os espaços.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [load]);
+    const requests=requestId;
+    const timer=setTimeout(()=>{void reload();},query.trim()?300:0);
+    return () => {clearTimeout(timer);requests.current++;};
+  }, [reload,query]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => { if (state === 'active') void reload(); });
     return () => subscription.remove();

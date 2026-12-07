@@ -1,8 +1,8 @@
 import { allPages } from '../live/pagination';
-import { CATEGORY_LABELS } from '../catalog/types/catalog';
+import { CATEGORY_LABELS, type SportIcon } from '../catalog/types/catalog';
 import { api } from '../live/api';
 import { validateForm } from '../live/validation';
-import type { ArenaResponse, QuadraGerenciadaResponse, ReservaResponse, PerfilResponse, DisponibilidadeResponse, EsporteResponse } from '../live/contracts';
+import type { ArenaResponse, QuadraGerenciadaResponse, ReservaResponse, PerfilResponse, DisponibilidadeResponse, EsporteResponse, ModalidadeResponse } from '../live/contracts';
 
 export type Category = string;
 export function category(name = 'Modalidade não informada'): Category {const key=/beach/i.test(name)?'beach-tennis':/^v[oô]lei$/i.test(name)?'volei':/^futebol$/i.test(name)?'futebol':name;CATEGORY_LABELS[key]??=name;return key;}
@@ -37,7 +37,10 @@ export function booking(r: ReservaResponse) {
 }
 export async function ownerBookings() {
   await loadSports();
-  const rows=(await Promise.all((await ownedArenas()).map(a => allPages<ReservaResponse>('daArena', { id: a.id! })))).flat();return Promise.all(rows.map(async r=>{const item={...booking(r),receiptStatus:undefined as string|undefined,receivedAmount:undefined as number|undefined};if(r.modalidadeReserva!=='PRESENCIAL')return item;try{const receipt=await api.call<{situacaoRecebimento?:string;valorRecebido?:number;nomeCliente?:string}>('consultar_5',{params:{reserva:r.id!}});return {...item,contactName:receipt.nomeCliente??item.contactName,receiptStatus:receipt.situacaoRecebimento?.replaceAll('_',' '),receivedAmount:receipt.valorRecebido};}catch{return {...item,receiptStatus:'Não foi possível consultar o recebimento'};}}));
+  const arenas=await ownedArenas();
+  const modalityResults=await Promise.allSettled(arenas.map(a=>allPages<ModalidadeResponse>('listar',{arena:a.id!})));
+  for(const result of modalityResults)if(result.status==='fulfilled')for(const sport of result.value)if(sport.id)sportNames.set(sport.id,category(sport.nome));
+  const rows=(await Promise.all(arenas.map(a => allPages<ReservaResponse>('daArena', { id: a.id! })))).flat();return Promise.all(rows.map(async r=>{const item={...booking(r),receiptStatus:undefined as string|undefined,receivedAmount:undefined as number|undefined};if(r.modalidadeReserva!=='PRESENCIAL')return item;try{const receipt=await api.call<{situacaoRecebimento?:string;valorRecebido?:number;nomeCliente?:string}>('consultar_5',{params:{reserva:r.id!}});return {...item,contactName:receipt.nomeCliente??item.contactName,receiptStatus:receipt.situacaoRecebimento?.replaceAll('_',' '),receivedAmount:receipt.valorRecebido};}catch{return {...item,receiptStatus:'Não foi possível consultar o recebimento'};}}));
 }
 export async function cancelOwner(id: string, details: { motivo: string; percentualBeneficio?: number; validadeSemanas?: number }) {
   const r = await api.call<ReservaResponse>('consultar_3', { params: { id } });
@@ -56,8 +59,9 @@ export async function updateCourt(id: string, name: string, price: number, extra
 }
 const sportNames=new Map<number,string>();
 export async function loadSports(){const sports=await api.call<EsporteResponse[]>('esportes');for(const sport of sports)if(sport.id)sportNames.set(sport.id,category(sport.nome));return sports;}
+export async function loadPublicSports(){const sports=await allPages<ModalidadeResponse & {icone?:SportIcon}>('listar_2');for(const sport of sports)if(sport.id)sportNames.set(sport.id,category(sport.nome));return sports;}
 export async function sportId(sport: Category) {
-  const sports = await loadSports();
+  const sports = await loadPublicSports();
   const found = sports.find(s => category(s.nome) === sport);
   if (!found?.id) throw new Error('Modalidade não disponível no catálogo.');
   return found.id;

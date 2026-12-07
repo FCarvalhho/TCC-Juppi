@@ -2,29 +2,25 @@ import {PrimaryButton} from '@/src/components/PrimaryButton';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useAppTheme } from '@/src/theme/AppThemeProvider';
 import { CatalogFilters } from '../components/CatalogFilters';
 import { AdvancedFilters } from '../components/AdvancedFilters';
 import { CatalogHeader } from '../components/CatalogHeader';
-import { CatalogPromo } from '../components/CatalogPromo';
 import { VenueCard } from '../components/VenueCard';
 import { useCatalog } from '../hooks/useCatalog';
-import { catalogSections } from '../services/catalogFilters';
 import type { CatalogService } from '../types/catalog';
 
-export function CatalogScreen({ service, variant = 'home' }: { service: CatalogService; variant?: 'home' | 'search' }) {
+export function CatalogScreen({ service }: { service: CatalogService }) {
   const router = useRouter();
   const { colors, mode } = useAppTheme();
   const catalog = useCatalog(service);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const activeFilters = Number(!!catalog.query.trim()) + Number(!!catalog.neighborhood.trim()) + Number(!!catalog.category)
     + Number(catalog.availableOnly) + Number(!!catalog.location) + Number(catalog.maxPrice !== null) + Number(catalog.sort !== 'recommended');
-  const { featured, others } = catalogSections(catalog.loading ? [] : catalog.filtered, variant === 'home');
-  const list = others;
-  const showListHeading = !catalog.loading && (list.length > 0 || featured.length === 0);
+  const list = catalog.loading ? [] : catalog.filtered;
 
   function openVenue(id: string) {
     router.push({ pathname: '/venue/[id]', params: { id } });
@@ -38,14 +34,13 @@ export function CatalogScreen({ service, variant = 'home' }: { service: CatalogS
       ListHeaderComponent={<>
         <View style={styles.header}><CatalogHeader /></View>
         <View style={styles.hero}>
-          {variant === 'home' && <Text style={[styles.eyebrow, { color: colors.primary }]}>SEU PRÓXIMO JOGO COMEÇA AQUI</Text>}
-          <Text style={[styles.title, { color: colors.text }]}>{variant === 'home' ? 'Onde vamos jogar hoje?' : 'Encontre sua quadra'}</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Encontre sua quadra</Text>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>Encontre a quadra certa, confira os horários e reserve.</Text>
         </View>
         <View style={styles.searchRow}>
           <View style={[styles.searchBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={21} tintColor={colors.primary} />
-            <TextInput accessibilityLabel="Buscar espaços" placeholder="Arena, esporte ou cidade" placeholderTextColor={colors.textMuted}
+            <TextInput accessibilityLabel="Buscar espaços" placeholder="Nome da arena ou modalidade" placeholderTextColor={colors.textMuted} maxLength={100}
               value={catalog.query} onChangeText={catalog.setQuery} returnKeyType="search"
               style={[styles.searchInput, { color: colors.text }]} />
           </View>
@@ -56,7 +51,7 @@ export function CatalogScreen({ service, variant = 'home' }: { service: CatalogS
           </Pressable>
         </View>
         <CatalogFilters catalog={catalog} />
-        {variant === 'home' && <View style={styles.quickActions}>
+        <View style={styles.quickActions}>
           <Pressable accessibilityRole="button" accessibilityLabel="Buscar quadras por data e endereço" onPress={() => router.push('/availability-search')}
             style={[styles.quickAction, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <SymbolView name={{ ios: 'calendar', android: 'event', web: 'event' }} size={22} tintColor={colors.primary} />
@@ -67,39 +62,27 @@ export function CatalogScreen({ service, variant = 'home' }: { service: CatalogS
             <SymbolView name={{ ios: 'sportscourt', android: 'sports', web: 'sports' }} size={22} tintColor={colors.primary} />
             <View style={styles.quickCopy}><Text style={[styles.quickTitle, { color: colors.text }]}>Explorar arenas</Text><Text style={[styles.quickHint, { color: colors.textMuted }]}>Veja espaços e avaliações</Text></View>
           </Pressable>
-        </View>}
+        </View>
         {!!catalog.error&&catalog.filtered.length>0&&<View style={styles.feedback}><Text accessibilityRole="alert" style={{color:colors.error}}>{catalog.error} Exibindo a última consulta.</Text><PrimaryButton secondary label="Tentar novamente" disabled={catalog.loading} onPress={()=>void catalog.reload()}/></View>}
         {!!catalog.notice&&<View style={styles.feedback}><Text accessibilityRole="alert" style={{color:colors.textMuted}}>{catalog.notice}</Text><PrimaryButton secondary label="Tentar carregar novamente" disabled={catalog.loading} onPress={()=>void catalog.reload()}/></View>}
         {!catalog.loading && <View style={styles.summaryRow}>
           <Text style={[styles.count,{color:colors.textMuted}]}>{catalog.filtered.length} {catalog.filtered.length===1?'espaço encontrado':'espaços encontrados'}{catalog.availableOnly?' com horários hoje':''}</Text>
           {activeFilters>0 && <Pressable accessibilityRole="button" onPress={catalog.clearFilters} style={styles.clearButton}><Text style={{color:colors.primary,fontWeight:'800'}}>Limpar filtros</Text></Pressable>}
         </View>}
-        {featured.length > 0 && <View style={styles.featuredSection}>
-          <View style={styles.sectionHeading}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Para jogar hoje</Text>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/search')} style={styles.sectionLink}>
-              <Text style={[styles.sectionHint, { color: colors.primary }]}>Ver espaços  →</Text>
-            </Pressable>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.featuredCards}>
-            {featured.map((venue) => <VenueCard key={venue.id} variant="featured" venue={venue} location={catalog.location} onPress={() => openVenue(venue.id)} />)}
-          </ScrollView>
-        </View>}
-        {showListHeading && <View style={styles.resultRow}>
+        {!catalog.loading && <View style={styles.resultRow}>
           <View style={styles.resultText}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>{variant === 'home' ? featured.length ? 'Mais espaços' : 'Espaços' : 'Resultados'}</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Resultados</Text>
             <Text style={[styles.count, { color: colors.textMuted }]}>{list.length} {list.length === 1 ? 'espaço' : 'espaços'}</Text>
           </View>
         </View>}
       </>}
-      ListEmptyComponent={featured.length ? null : catalog.loading ? <ActivityIndicator color={colors.primary} style={styles.loading} />
+      ListEmptyComponent={catalog.loading ? <ActivityIndicator color={colors.primary} style={styles.loading} />
         : catalog.error ? <View style={styles.empty}>
           <Text style={{ color: colors.error }}>{catalog.error}</Text>
           <Pressable accessibilityRole="button" onPress={() => void catalog.reload()} style={styles.retry}><Text style={{ color: colors.primary, fontWeight: '700' }}>Tentar novamente</Text></Pressable>
         </View>
         : <View style={styles.empty}><Text style={[styles.emptyText, { color: colors.textMuted }]}>Nenhum espaço encontrado para esses filtros.</Text>{activeFilters>0&&<PrimaryButton secondary label="Limpar filtros" onPress={catalog.clearFilters}/>}</View>}
       ListFooterComponent={!catalog.loading && !catalog.error && catalog.filtered.length > 0 ? <View>
-        {variant==='home' && activeFilters===0 && <CatalogPromo onExplore={() => {const sport=catalog.sports.find(s=>/^futebol society$/i.test(s.label))??catalog.sports.find(s=>/futebol|futsal/i.test(s.label));if(sport)catalog.setCategory(sport.value);else router.push('/(tabs)/search');}} />}
         <Text style={[styles.photoNotice, { color: colors.textMuted }]}>Espaços sem foto mostram uma imagem ilustrativa. Consulte os horários antes de reservar.</Text>
       </View> : null}
     />
@@ -112,7 +95,6 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 20, paddingBottom: 34 },
   header: { marginBottom: 8 },
   hero: { marginTop: 6 },
-  eyebrow: { fontSize: 11, fontWeight: '900', letterSpacing: 1.1, marginBottom: 8 },
   title: { fontSize: 28, fontWeight: '900', letterSpacing: -0.8, lineHeight: 34 },
   subtitle: { fontSize: 14, marginTop: 7, lineHeight: 21 },
   searchRow: { flexDirection: 'row', gap: 10, marginTop: 20 },
@@ -129,12 +111,7 @@ const styles = StyleSheet.create({
   feedback: { gap: 8, marginTop: 16 },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 18 },
   clearButton: { minHeight: 44, justifyContent: 'center' },
-  featuredSection: { marginTop: 18 },
-  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   sectionTitle: { fontSize: 19, fontWeight: '800' },
-  sectionHint: { fontSize: 12, fontWeight: '800' },
-  sectionLink: { minHeight: 44, justifyContent: 'center' },
-  featuredCards: { paddingRight: 20 },
   resultRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 24, marginBottom: 14 },
   resultText: { gap: 3 },
   count: { fontSize: 12 },

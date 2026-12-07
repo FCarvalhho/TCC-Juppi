@@ -1,5 +1,5 @@
 import {api} from './api';
-export async function allPages<T extends {id?:string}>(operation:string,params?:Record<string,string>):Promise<T[]>{
+export async function allPages<T extends {id?:string|number}>(operation:string,params?:Record<string,string>):Promise<T[]>{
  const rows:T[]=[];const seen=new Set<string>();
  for(let pagina=0;pagina<1000;pagina++){
   const batch=await api.call<T[]>(operation,{params,query:{pagina}});

@@ -1,13 +1,24 @@
 import { SymbolView } from 'expo-symbols';
+import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppTheme } from '@/src/theme/AppThemeProvider';
 import { useCatalog } from '../hooks/useCatalog';
+import type { SportIcon } from '../types/catalog';
 
-function sportSymbol(name:string){return /futebol|futsal/i.test(name)?{ios:'soccerball',android:'sports_soccer',web:'sports_soccer'} as const:/beach|tennis|tênis|padel/i.test(name)?{ios:'tennis.racket',android:'sports_tennis',web:'sports_tennis'} as const:{ios:'sportscourt',android:'sports',web:'sports'} as const;}
+const sportSymbols = {
+  target: {ios:'scope',android:'gps_fixed',web:'gps_fixed'},
+  basketball: {ios:'basketball.fill',android:'sports_basketball',web:'sports_basketball'},
+  tennis: {ios:'tennis.racket',android:'sports_tennis',web:'sports_tennis'},
+  soccer: {ios:'soccerball',android:'sports_soccer',web:'sports_soccer'},
+  volleyball: {ios:'volleyball.fill',android:'sports_volleyball',web:'sports_volleyball'},
+  kart: {ios:'steeringwheel',android:'sports_motorsports',web:'sports_motorsports'},
+  paintball: {ios:'paintpalette.fill',android:'palette',web:'palette'},
+  sports: {ios:'sportscourt',android:'sports',web:'sports'},
+} as const satisfies Record<SportIcon, ComponentProps<typeof SymbolView>['name']>;
 export function CatalogFilters({ catalog }: { catalog: ReturnType<typeof useCatalog> }) {
   const { colors } = useAppTheme();
   const sports=[...new Map(catalog.sports.map(sport=>[sport.value,sport])).values()];
-  const categories=[{value:null,label:'Todos',icon:{ios:'square.grid.2x2',android:'grid_view',web:'grid_view'} as const},...sports.map(sport=>({...sport,icon:sportSymbol(sport.label)}))];
+  const categories=[{value:null,label:'Todos',icon:{ios:'square.grid.2x2',android:'grid_view',web:'grid_view'} as const},...sports.map(sport=>({...sport,icon:sportSymbols[sport.icone??'sports']}))];
 
   return <View style={styles.container}>
     <View style={styles.filterRow}>
@@ -44,7 +55,7 @@ export function CatalogFilters({ catalog }: { catalog: ReturnType<typeof useCata
         return <Pressable key={category.value ?? 'all'} accessibilityRole="button" accessibilityLabel={`Filtrar por ${category.label}`}
           accessibilityState={{ selected }} onPress={() => catalog.setCategory(category.value)} style={styles.category}>
           <View style={[styles.iconTile, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border }]}>
-            <SymbolView name={category.icon} size={28} tintColor={selected ? colors.background : colors.primary} />
+            <SymbolView name={category.icon} size={27} tintColor={selected ? colors.background : colors.primary} />
           </View>
           <Text numberOfLines={2} style={[styles.categoryLabel, { color: selected ? colors.primary : colors.text }]}>{category.label}</Text>
         </Pressable>;
@@ -56,10 +67,10 @@ export function CatalogFilters({ catalog }: { catalog: ReturnType<typeof useCata
 const styles = StyleSheet.create({
   container: { marginTop: 16 },
   heading: { fontSize: 19, fontWeight: '800', marginTop: 20, marginBottom: 12 },
-  chips: { gap: 13, paddingBottom: 14 },
-  category: { width: 72, minHeight: 91, alignItems: 'center', gap: 7 },
-  iconTile: { width: 58, height: 58, borderWidth: 1, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
-  categoryLabel: { fontSize: 12, fontWeight: '700', lineHeight: 16, textAlign: 'center' },
+  chips: { gap: 12, paddingBottom: 14 },
+  category: { width: 86, minHeight: 98, alignItems: 'center', gap: 8 },
+  iconTile: { width: 60, height: 60, borderWidth: 1, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
+  categoryLabel: { fontSize: 12, fontWeight: '700', lineHeight: 17, textAlign: 'center' },
   filterRow: { flexDirection: 'row', gap: 9 },
   neighborhood: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 15, paddingHorizontal: 15, height: 48, fontSize: 14 },
   availabilityButton: { borderWidth: 1, borderRadius: 15, paddingHorizontal: 16, minWidth: 74, justifyContent: 'center', alignItems: 'center' },

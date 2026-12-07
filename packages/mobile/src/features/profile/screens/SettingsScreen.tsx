@@ -52,7 +52,7 @@ export function SettingsScreen() {
     <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Pressable accessibilityRole="button" onPress={() => open('edit')} style={styles.row}>
         <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} size={22} tintColor={colors.primary} />
-        <View style={styles.rowText}><Text style={[styles.rowTitle, { color: colors.text }]}>Editar cadastro</Text><Text style={[styles.detail, { color: colors.textMuted }]}>Dados pessoais e foto de perfil</Text></View>
+        <View style={styles.rowText}><Text style={[styles.rowTitle, { color: colors.text }]}>Editar cadastro</Text><Text style={[styles.detail, { color: colors.textMuted }]}>{account?.role === 'owner' ? 'Dados da empresa e contato' : 'Dados pessoais e foto de perfil'}</Text></View>
         <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
       </Pressable>
       <View style={[styles.separator, { backgroundColor: colors.border }]} />

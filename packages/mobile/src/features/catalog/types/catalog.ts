@@ -1,6 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
 export type SportCategory = string;
+export type SportIcon = 'target' | 'basketball' | 'tennis' | 'soccer' | 'volleyball' | 'kart' | 'paintball' | 'sports';
 
 // Modelo de apresentação nativo; o adaptador HTTP converterá URLs em { uri }.
 export type Venue = {
@@ -21,9 +22,10 @@ export type Venue = {
   mapReference?: { label: string; searchQuery: string };
 };
 
-export type CatalogSnapshot={venues:Venue[];notice:string;sports:{value:SportCategory;label:string}[]};
+export type CatalogSnapshot={venues:Venue[];notice:string;sports:{value:SportCategory;label:string;icone?:SportIcon}[]};
 export type CatalogService = {
   listWithStatus?():Promise<CatalogSnapshot>;
+  searchWithStatus?(term:string):Promise<CatalogSnapshot>;
   list(): Promise<Venue[]>;
   getById(id: string): Promise<Venue | null>;
 };

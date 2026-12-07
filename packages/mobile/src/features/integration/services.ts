@@ -5,7 +5,7 @@ import {allPages} from '../live/pagination';
 import {venueExtras} from '../catalog/services/venueExtras';
 import {paymentService,setBookingIdentity,clearBookingIdentity} from '../booking/services/paymentService';
 import { api, publicCatalogPhotoUrl } from '../live/api';
-import { account, cancelOwner, category, check, courts, metrics, ownerBookings, loadSports, sportId, updateCourt, venue } from './domain';
+import { account, cancelOwner, category, check, courts, metrics, ownerBookings, loadSports, loadPublicSports, sportId, updateCourt, venue } from './domain';
 import type { AuthService, AuthAccount } from '../auth/types/auth';
 import type { RegistrationService } from '../registration/types/registration';
 import type { CatalogService, CatalogSnapshot } from '../catalog/types/catalog';
@@ -40,10 +40,11 @@ async function presentVenue(row:Awaited<ReturnType<typeof courts>>[number]){
  const details=venue(row);const photo=publicCatalogPhotoUrl(details.photoUrl);
  return {...details,...await venueExtras(api,row.court.id!,date),photos:[photo?{uri:photo}:catalogImages[category(row.court.esporte)==='beach-tennis'?'beach':category(row.court.esporte)==='volei'?'volleyball':'football']]};
 }
-async function catalogSnapshot():Promise<CatalogSnapshot>{
- const [{rows,failed},sportsResult]=await Promise.all([publicCourts(api,allPages),loadSports().then(items=>({items,failed:false})).catch(()=>({items:[],failed:true}))]);
+async function catalogSnapshot(term=''):Promise<CatalogSnapshot>{
+ const matchingArenas=term.trim()?await allPages<ArenaResponse>('buscarArenas',undefined,{termo:term.trim()}):undefined;
+ const [{rows,failed},sportsResult]=await Promise.all([publicCourts(api,allPages,matchingArenas),loadPublicSports().then(items=>({items,failed:false})).catch(()=>({items:[],failed:true}))]);
  const venues=await Promise.all(rows.map(presentVenue));
- const sports=sportsResult.failed?[...new Set(venues.flatMap(v=>v.categories))].map(value=>({value,label:value})):sportsResult.items.map(s=>({value:category(s.nome),label:s.nome??'Modalidade'}));
+ const sports=sportsResult.failed?[...new Set(venues.flatMap(v=>v.categories))].map(value=>({value,label:value})):sportsResult.items.map(s=>({value:category(s.nome),label:s.nome??'Modalidade',icone:s.icone}));
  const availabilityFailures=venues.filter(venue=>venue.availabilityUnavailable).length;
  return {venues,sports,notice:[failed?'Algumas arenas não puderam ser carregadas. A lista está incompleta.':null,
   availabilityFailures?`Não foi possível verificar os horários de ${availabilityFailures} ${availabilityFailures===1?'quadra':'quadras'}; elas não aparecem no filtro Hoje até uma nova consulta.`:null,
@@ -51,6 +52,7 @@ async function catalogSnapshot():Promise<CatalogSnapshot>{
 }
 export const catalogService: CatalogService = {
  listWithStatus:catalogSnapshot,
+ searchWithStatus:catalogSnapshot,
  async list(){return (await catalogSnapshot()).venues;},
  async getById(id){
   const arenaId=courtArenas.get(id);

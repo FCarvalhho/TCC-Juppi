@@ -8,6 +8,23 @@ import { readConfig } from '../src/config.ts';
 import { validateForm } from '../src/core/validation.ts';
 import { routes,schemas,type Schema } from '../src/core/contracts.ts';
 
+test('Expo Web em 8083 pode iniciar login e consultar sessão pelo BFF', async t => {
+ const server=createApp({config:readConfig({BACKEND_URL:'http://127.0.0.1:8081'})});
+ server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>closeApp(server));
+ const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/web`;
+ const origin='http://localhost:8083';
+ const preflight=await fetch(`${base}/auth/login`,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'}});
+ assert.equal(preflight.status,204);
+ assert.equal(preflight.headers.get('access-control-allow-origin'),origin);
+ assert.match(preflight.headers.get('access-control-allow-methods')??'',/POST/);
+ const session=await fetch(`${base}/auth/session`,{headers:{Origin:origin}});
+ assert.equal(session.status,401);
+ assert.equal(session.headers.get('access-control-allow-origin'),origin);
+ const blocked=await fetch(`${base}/auth/session`,{headers:{Origin:'http://localhost:8084'}});
+ assert.equal(blocked.status,403);
+ assert.equal(blocked.headers.get('access-control-allow-origin'),null);
+});
+
 test('fotos de arena e quadra passam pelo BFF como multipart e imagem binária', async t => {
  const id='00000000-0000-4000-8000-000000000001';
  const bytes=Buffer.from([137,80,78,71,13,10,26,10]);
@@ -59,14 +76,15 @@ test('adaptador real preserva contrato, protege CSRF e não entrega token Java',
  const isolated=await fetch(base.replace('/web','/mobile')+'/auth/session',{headers});assert.equal(isolated.status,401);
 });
 
-test('todas as 75 operações de domínio encaminham método, rota, corpo e parâmetros',async t=>{
+test('todas as operações de domínio encaminham método, rota, corpo e parâmetros',async t=>{
  const received:{path:string;method:string}[]=[];
  const upstream=createServer(async(req,res)=>{for await(const chunk of req)void chunk;received.push({path:req.url!,method:req.method!});res.setHeader('Content-Type','application/json');res.end(JSON.stringify(req.url==='/api/v1/autenticacao/login'?{token:'core-token',expiraEm:new Date(Date.now()+600000).toISOString()}:req.url==='/api/v1/usuarios/eu'?{usuarioId:'u',papeis:['ATLETA','PROPRIETARIO','ADMINISTRADOR']}:[]));});upstream.listen(0,'127.0.0.1');await once(upstream,'listening');t.after(()=>new Promise<void>(resolve=>upstream.close(()=>resolve())));
  const server=createApp({config:readConfig({BACKEND_URL:`http://127.0.0.1:${(upstream.address() as AddressInfo).port}`})});server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>closeApp(server));const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/mobile`;
  async function login(){const r=await fetch(base+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'test@juppi.test',senha:'SenhaDeTeste123!'})});return (await r.json()).data.accessToken as string;}
  let token=await login();const id='00000000-0000-4000-8000-000000000001';
  function sample(schema:Schema,key=''):unknown{const s=schema.$ref?schemas[schema.$ref.split('/').at(-1)!]:schema;if(s.enum)return s.enum[0];if(s.type==='object')return Object.fromEntries((s.required??[]).map(k=>[k,sample(s.properties![k],k)]));if(s.type==='array')return Array.from({length:s.minItems??0},()=>sample(s.items??{}));if(s.type==='number'||s.type==='integer')return Math.max(s.minimum??1,1);if(s.type==='boolean')return true;if(s.format==='uuid')return id;if(s.format==='email')return 'test@juppi.test';if(s.format==='date')return '2000-01-01';if(s.format==='date-time')return '2030-01-01T12:00:00Z';if(key==='senha')return 'SenhaDeTeste123!';if(key==='cpf'||key==='numeroDocumento')return '12345678901';if(key==='estado')return 'SP';return 'Teste';}
- const exposed=routes.filter(r=>!['login','logout','receber'].includes(r.id));assert.equal(exposed.length,75);
+ const exposed=routes.filter(r=>!['login','logout','receber'].includes(r.id));
+ for(const path of ['/administracao/modalidades','/gestao/arenas/{arena}/modalidades','/catalogo/modalidades','/catalogo/busca'])assert.ok(exposed.some(route=>route.path===path),`Rota ausente: ${path}`);
  for(const route of exposed){
   if(route.id==='desativarAtleta'||route.id==='desativarProprietario')token=await login();
   const path=route.path.replace(/\{[^}]+\}/g,id);const query=new URLSearchParams();const headers:Record<string,string>={Authorization:`Bearer ${token}`};

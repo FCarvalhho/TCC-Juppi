@@ -11,6 +11,11 @@ test('mobile preserva versão e envia CPF, nascimento e senha no contrato real',
  assert.deepEqual(initialValues(schemas.AtualizarAtletaRequest,{usuarioId:'u',nomeCompleto:'Atleta',versao:7,cpf:'12345678901'}),{nomeCompleto:'Atleta',versao:7});
  assert.ok(validateForm('CadastroAtletaRequest',{...data,dataNascimento:'2020-01-01'}).some(e=>e.campo==='dataNascimento'));
 });
+test('modalidade aceita nome de 2 a 50 caracteres e descrição de até 150',()=>{
+ assert.deepEqual(validateForm('ModalidadeRequest',{nome:'Futsal',descricao:'Quadra coberta'}),[]);
+ assert.ok(validateForm('ModalidadeRequest',{nome:'F'}).some(error=>error.campo==='nome'));
+ assert.ok(validateForm('ModalidadeRequest',{nome:'Futsal',descricao:'x'.repeat(151)}).some(error=>error.campo==='descricao'));
+});
 test('cliente mobile persiste somente a sessão do BFF e limpa no logout',async t=>{
  let stored=null;const requests=[];
  t.mock.method(globalThis,'fetch',async(url,options)=>{requests.push({url,options});return new Response(JSON.stringify({data:url.endsWith('/login')?{profile:{papeis:['ATLETA']},accessToken:'bff-session'}:null}),{status:200,headers:{'Content-Type':'application/json'}});});

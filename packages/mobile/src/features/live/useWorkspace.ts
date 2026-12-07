@@ -1,4 +1,5 @@
 import { optionalData, pagedOperations, nextPageAvailable } from './resilientLoad';
+import { allPages } from './pagination';
 import {checkoutStorage} from '../booking/services/checkoutStorage';
 import {operationOptions} from './operationOptions';
 import { useEffect, useState } from 'react';
@@ -21,7 +22,7 @@ export function useWorkspace(initialPage:Page={kind:'arenas',title:'Minhas arena
  const roles=profile?.papeis??[];const owner=roles.includes('PROPRIETARIO'),athlete=roles.includes('ATLETA'),admin=roles.includes('ADMINISTRADOR');
  const refresh=()=>setRevision(v=>v+1);
  useEffect(()=>{let active=true;api.session().then(p=>{if(active)setProfile(p);}).catch(e=>{if(active&&!(e instanceof LiveError&&e.status===401))setError(e instanceof Error?e.message:'Falha ao consultar sessão.');}).finally(()=>{if(active)setReady(true);});return()=>{active=false;};},[]);
- useEffect(()=>{let active=true;api.call<Row[]>('esportes').then(v=>{if(active)setSports(v.map(r=>({label:String(r.nome),value:Number(r.id)})));}).catch(()=>{});return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true;const arena=page.kind==='quadras'||page.kind==='arenaModalities'?page.id:undefined;const request=arena?allPages<Row>('listar',{arena}):page.kind==='perfil'&&athlete?allPages<Row>('listar_2'):api.call<Row[]>('esportes');Promise.resolve().then(()=>{if(active)setSports([]);});request.then(v=>{if(active)setSports(v.map(r=>({label:String(r.nome),value:Number(r.id)})));}).catch(e=>{if(active){setSports([]);if(arena)setError(e instanceof Error?e.message:'Não foi possível carregar as modalidades da arena.');}});return()=>{active=false;};},[page.kind,page.id,revision,athlete]);
  const load=async()=>{
   if(!profile)return [];const params={id:page.id??'',arena:page.id??'',quadra:page.id??'',checkout:page.id??'',reserva:page.id??''};
   switch(page.kind){
@@ -35,6 +36,8 @@ export function useWorkspace(initialPage:Page={kind:'arenas',title:'Minhas arena
    case 'arenaBookings':return Promise.all((await api.call<Row[]>('daArena',{params,query:page.query})).map(async row=>row.modalidadeReserva==='PRESENCIAL'?{...row,recebimento:await optionalData(()=>api.call<Row>('consultar_5',{params:{reserva:String(row.id)}}),{aviso:'Recebimento indisponível. Use Atualizar para tentar novamente.'})}:row));
    case 'adminOwners':return api.call('proprietarios',{query:page.query});
    case 'adminArenas':return api.call('arenas_2',{query:page.query});
+   case 'adminModalities':return api.call('listar_1',{query:page.query});
+   case 'arenaModalities':return api.call('listar',{params:{arena:page.id!},query:page.query});
    case 'beneficios':{const items=await api.call<Row[]>('beneficios',{query:page.query});const arenas=new Map<string,string>();await Promise.all([...new Set(items.map(r=>String(r.arenaId)))].map(async id=>{try{const arena=await api.call<Row>('arena_1',{params:{id}});arenas.set(id,String(arena.nome));}catch{arenas.set(id,'Arena indisponível');}}));return items.map(row=>({...row,nomeArena:arenas.get(String(row.arenaId)),situacaoBeneficio:row.reservaConsumidaId?'Utilizado':row.reservaRetidaId?'Em uso por um pagamento':Date.parse(String(row.expiraEm))<=Date.now()?'Expirado':'Disponível'}));}
    case 'availability':return api.call('disponibilidade',{params,query:page.query});
    case 'ratings':{const [rep,items]=await Promise.all([optionalData(()=>api.call<Row>('arena_2',{params}),{aviso:'Reputação indisponível. Use Atualizar para tentar novamente.'}),optionalData(()=>api.call<Row[]>('daArena_1',{params,query:page.query}),[{aviso:'Avaliações indisponíveis. Use Atualizar para tentar novamente.'}])]);return [{...rep,nome:'Reputação da arena'},...items];}
@@ -113,8 +116,9 @@ export function useWorkspace(initialPage:Page={kind:'arenas',title:'Minhas arena
   return [];
  }
  function topActions():Action[]{
+   if(page.kind==='arenaModalities')return[{id:'disponibilizar',label:'Adicionar modalidade à arena',schema:'ModalidadeRequest',params:{arena:page.id!}}];
   if(page.kind==='arenas')return[{id:'criarArena',label:'Cadastrar arena',schema:'ArenaRequest',initial:{fusoHorario:'America/Sao_Paulo'}}];
-  if(page.kind==='quadras')return[{id:'criarQuadra',label:'Cadastrar quadra',schema:'QuadraRequest',params:{id:page.id!},initial:{unidadeCobranca:'POR_HORA',esporteIds:[],coberta:false,iluminada:false}},{id:'atualizar',label:'Configurar antecedência',schema:'ConfiguracaoReservasRequest',params:{arena:page.id!}}];
+   if(page.kind==='quadras')return[{id:'criarQuadra',label:'Cadastrar quadra',schema:'QuadraRequest',params:{id:page.id!},initial:{unidadeCobranca:'POR_HORA',esporteIds:[],coberta:false,iluminada:false}},{id:'disponibilizar',label:'Adicionar modalidade',schema:'ModalidadeRequest',params:{arena:page.id!}},{id:'atualizar',label:'Configurar antecedência',schema:'ConfiguracaoReservasRequest',params:{arena:page.id!}}];
   if(page.kind==='arenaBookings')return[{id:'registrar',label:'Registrar reserva presencial',schema:'RegistroPresencialRequest',params:{arena:page.id!},initial:{modoInicio:'AGENDADO',quantidadeHoras:1}}];
   if(page.kind==='perfil')return[...(!athlete?[{id:'adicionarAtleta',label:'Adicionar perfil atleta',schema:'AdicionarAtletaRequest'}]:[]),...(!owner?[{id:'adicionarProprietario',label:'Adicionar perfil proprietário',schema:'AdicionarProprietarioRequest',initial:{tipoDocumento:'CNPJ'}}]:[])];
   if(page.kind==='catalog')return[{id:'arenas_1',label:'Filtrar arenas',query:true,after:{kind:'catalog',title:'Explorar arenas'}},{id:'buscar_1',label:'Buscar quadras disponíveis',schema:'BuscaQuadrasRequest',query:true,after:{kind:'search',title:'Quadras disponíveis'}}];

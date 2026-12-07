@@ -21,6 +21,7 @@ export function registrationConflictErrors(status: number, message: string): Rec
 }
 export function validateRegistration(input: RegistrationInput, confirmation: string) {
   const errors = registrationFieldErrors(validateForm(input.role === 'owner' ? 'CadastroProprietarioRequest' : 'CadastroAtletaRequest', registrationPayload(input)));
-  if (!confirmation || input.password !== confirmation) errors.confirmPassword = 'As senhas não coincidem.';
+  if (input.password && !confirmation) errors.confirmPassword = 'Confirme a senha.';
+  else if (input.password && input.password !== confirmation) errors.confirmPassword = 'As senhas não coincidem.';
   return errors;
 }

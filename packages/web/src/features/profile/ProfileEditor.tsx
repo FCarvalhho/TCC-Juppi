@@ -24,7 +24,7 @@ export function ProfileEditor({ account, onChanged }: { account: AuthAccount; on
       {account.role === 'owner' && <><label>Nome fantasia<input value={p.tradeName} maxLength={150} disabled={editor.busy} onChange={e => editor.change('tradeName', e.target.value)} /></label><label>Telefone<input value={p.phone} maxLength={20} disabled={editor.busy} onChange={e => editor.change('phone', e.target.value)} /></label></>}
       <label>E-mail<input value={p.email} readOnly /></label><label>CPF / CNPJ<input value={p.document} readOnly /></label>
       {p.birthDate && <label>Data de nascimento<input value={p.birthDate} readOnly /></label>}
-      <p className="muted">E-mail, documento e nascimento não podem ser alterados pelo serviço atual.</p>
+      <p className="muted">{account.role === 'owner' ? 'E-mail e CPF/CNPJ não podem ser alterados pelo serviço atual.' : 'E-mail, CPF e data de nascimento não podem ser alterados pelo serviço atual.'}</p>
       <button className="button primary" disabled={editor.busy}>Salvar cadastro</button>
     </form>
     {account.role === 'athlete' && <section aria-label="Foto do atleta"><h3>Foto do atleta</h3>

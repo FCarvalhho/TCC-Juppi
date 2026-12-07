@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '../../components/Modal';
+import { Icon } from '../../components/Icon';
 import { ContractForm } from '../live/ContractForm';
 import { useWorkspace, type Page, type Row } from '../live/useWorkspace';
 import { detailEntries, heading, links } from '../live/view';
@@ -11,7 +12,8 @@ export function OperationsScreen({initial,initialBooking}:{initial:Page;initialB
   const bookingOpened=useRef(false);
   useEffect(()=>{if(!initialBooking||!w.ready||!w.owner||w.busy||bookingOpened.current)return;bookingOpened.current=true;w.chooseAction({id:'registrar',label:'Agendar reserva presencial',schema:'RegistroPresencialRequest',params:{arena:initial.id!},initial:{modoInicio:'AGENDADO',quantidadeHoras:1,quadraId:initialBooking.quadraId,...(initialBooking.esporteId?{esporteId:initialBooking.esporteId}:{})}});},[w,initial,initialBooking]);
   const [dirty,setDirty]=useState(false);
-  function closeForm(){if(!w.busy&&(!dirty||window.confirm('Descartar as alterações não salvas?'))){setDirty(false);w.setAction(null);}}
+  const [modalitySearch,setModalitySearch]=useState('');
+  function closeForm(){if(!w.busy&&(!dirty||window.confirm('Descartar as alterações não salvas?'))){setDirty(false);w.closeAction();}}
   useEffect(()=>{if(!dirty||!w.action)return;const prevent=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};window.addEventListener('beforeunload',prevent);return()=>window.removeEventListener('beforeunload',prevent);},[dirty,w.action]);
   const [trail, setTrail] = useState<Page[]>([]);
   const go = (page: Page) => { setTrail([...trail, w.page]); w.navigate(page); };
@@ -24,6 +26,7 @@ export function OperationsScreen({initial,initialBooking}:{initial:Page;initialB
       {w.topActions().filter(action => !['adicionarAtleta','buscar'].includes(action.id)).map(action => <button className="button primary" key={action.id} disabled={w.busy} onClick={() => w.chooseAction(action)}>{action.label}</button>)}
       <button className="button secondary" disabled={w.busy} onClick={w.refresh}>Atualizar</button>
     </div>
+    {['adminModalities','arenaModalities'].includes(w.page.kind)&&<form className="operations-toolbar" onSubmit={event=>{event.preventDefault();w.navigate({...w.page,query:{nome:modalitySearch.trim(),pagina:0}});}}><label className="search-field"><Icon name="search"/><input aria-label="Buscar modalidade pelo nome" placeholder="Buscar modalidade pelo nome" maxLength={50} value={modalitySearch} onChange={event=>setModalitySearch(event.target.value)}/></label><button className="button secondary" type="submit">Buscar</button></form>}
     {!w.action && w.error && <p className="alert error" role="alert">{w.error}</p>}
     {w.notice && <p className="alert" role="status">{w.notice}</p>}
     {w.ready && !w.profile && <button className="button primary" onClick={() => window.location.reload()}>Voltar para entrar</button>}
@@ -32,12 +35,12 @@ export function OperationsScreen({initial,initialBooking}:{initial:Page;initialB
     <div className="operations-grid">{w.rows.filter(row=>row.perfil!=='ATLETA').map((row,index) => <article className="panel operations-card" key={String(row.id ?? row.usuarioId ?? index)}>
       <h2>{heading(row)}</h2><OperationDetails row={row}/>
       {w.owner && (w.page.kind==='arenas'||w.page.kind==='quadras') && !!row.id && <CatalogPhotoControl kind={w.page.kind==='arenas'?'arena':'court'} id={String(row.id)} hasPhoto={!!row.fotoUrl} onChange={w.refresh} />}
-      <div className="operations-actions">{links(w.page,row).map(page => <button key={page.kind} className="button secondary" disabled={w.busy} onClick={() => go(page)}>{page.kind === 'quadras' ? 'Quadras e horários' : page.kind === 'arenaBookings' ? 'Reservas e recebimentos' : 'Avaliações'}</button>)}
+      <div className="operations-actions">{links(w.page,row).map(page => <button key={page.kind} className="button secondary" disabled={w.busy} onClick={() => go(page)}>{page.kind === 'quadras' ? 'Quadras e horários' : page.kind === 'arenaModalities' ? 'Modalidades da arena' : page.kind === 'arenaBookings' ? 'Reservas e recebimentos' : 'Avaliações'}</button>)}
         {w.actions(row).filter(action => !['removerFoto'].includes(action.id)).map(action => <button key={action.id} className={'button '+(action.destructive?'destructive':'secondary')} disabled={w.busy} onClick={() => w.chooseAction(action)}>{action.label}</button>)}
       </div>
     </article>)}</div>
     {w.ready && w.profile && !w.busy && !w.rows.length && <section className="panel operations-card"><h2>Nenhum registro nesta página</h2><p className="muted">Use as ações acima para começar ou consulte a página anterior.</p></section>}
-    {['arenaBookings','adminOwners','adminArenas','ratings','courtRatings'].includes(w.page.kind) && <div className="operations-toolbar"><button className="button secondary" disabled={w.busy || !Number(w.page.query?.pagina ?? 0)} onClick={() => w.navigate({...w.page,query:{...w.page.query,pagina:Number(w.page.query?.pagina ?? 0)-1}})}>Anterior</button><span>Página {Number(w.page.query?.pagina ?? 0)+1}</span><button className="button secondary" disabled={w.busy || w.hasNext!==true} onClick={() => w.navigate({...w.page,query:{...w.page.query,pagina:Number(w.page.query?.pagina ?? 0)+1}})}>Próxima</button></div>}
+    {['arenaBookings','adminOwners','adminArenas','adminModalities','arenaModalities','ratings','courtRatings'].includes(w.page.kind) && <div className="operations-toolbar"><button className="button secondary" disabled={w.busy || !Number(w.page.query?.pagina ?? 0)} onClick={() => w.navigate({...w.page,query:{...w.page.query,pagina:Number(w.page.query?.pagina ?? 0)-1}})}>Anterior</button><span>Página {Number(w.page.query?.pagina ?? 0)+1}</span><button className="button secondary" disabled={w.busy || w.hasNext!==true} onClick={() => w.navigate({...w.page,query:{...w.page.query,pagina:Number(w.page.query?.pagina ?? 0)+1}})}>Próxima</button></div>}
     {w.hasNext===null && <p role="status">Não foi possível conferir a próxima página. Use Atualizar para tentar novamente.</p>}
     {w.action && <Modal title={w.action.label} busy={w.busy} onClose={closeForm}>
       {w.action.message && <p className="muted">{w.action.message}</p>}

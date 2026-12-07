@@ -45,7 +45,7 @@ export function EditProfileScreen() {
       {kind === 'owner' && <>{field('Nome fantasia', p.tradeName, v => editor.change('tradeName', v), 150)}{field('Telefone', maskPhone(p.phone), v => editor.change('phone', v.replace(/\D/g, '').slice(0, 11)), 15)}</>}
       {field('E-mail', p.email)}{field(kind === 'athlete' ? 'CPF' : 'CPF / CNPJ', p.document)}
       {kind === 'athlete' && field('Data de nascimento', p.birthDate)}
-      <Text style={[styles.note, { color: colors.textMuted }]}>E-mail, documento e nascimento não podem ser alterados pelo serviço atual.</Text>
+      <Text style={[styles.note, { color: colors.textMuted }]}>{kind === 'athlete' ? 'E-mail, CPF e data de nascimento não podem ser alterados pelo serviço atual.' : 'E-mail e CPF/CNPJ não podem ser alterados pelo serviço atual.'}</Text>
       <PrimaryButton label="Salvar cadastro" onPress={() => void editor.save()} disabled={disabled} loading={editor.busy} />
     </>}
     {!!editor.notice && <Text accessibilityRole="alert" style={[styles.note, { color: colors.success }]}>{editor.notice}</Text>}

@@ -6,6 +6,7 @@ import { readJson } from '../http/json.ts';
 import { routes, type Route, type PerfilResponse, type AcessoResponse } from './contracts.ts';
 import { catalogPhotoRoutes } from '../../../catalogPhotos.ts';
 import { validateForm, validateValue, type FieldError } from './validation.ts';
+import { withSportIcons } from './sportIcons.ts';
 
 type Session = {token:string; csrf:string; upstream:string; expires:number; channel:string; profile:PerfilResponse};
 class CoreError extends ApiError { fields:FieldError[]; constructor(status:number,code:string,message:string,fields:FieldError[]=[]){super(status,code,message);this.fields=fields;} }
@@ -87,7 +88,7 @@ export function createCoreApp(config:Config){
    if(req.method==='GET'&&corePath.endsWith('/foto')&&upstream.ok){const bytes=await upstream.arrayBuffer();res.writeHead(200,{'Content-Type':upstream.headers.get('content-type')??'application/octet-stream'});res.end(Buffer.from(bytes));return;}
    const result=await decode(upstream);
    if(req.method==='DELETE'&&/^\/usuarios\/eu\/(atleta|proprietario)$/.test(corePath)&&session){sessions.delete(session.token);if(channel==='web')res.setHeader('Set-Cookie',cookie('',0));}
-   send(result,upstream.status===204?200:upstream.status);
+   send(req.method==='GET'?withSportIcons(corePath,result):result,upstream.status===204?200:upstream.status);
   }catch(error){
    const e=error instanceof ApiError?error:new CoreError(500,'INTERNAL_ERROR','Não foi possível concluir a solicitação.');
    if(e.status===401&&session){sessions.delete(session.token);if(session.channel==='web')res.setHeader('Set-Cookie',cookie('',0));}

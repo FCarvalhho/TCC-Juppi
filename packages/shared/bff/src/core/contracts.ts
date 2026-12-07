@@ -166,6 +166,21 @@ export const schemas: Record<string, Schema> = {
       "versao"
     ]
   },
+  "FotoPrincipalResponse": {
+    "type": "object",
+    "properties": {
+      "fotoUrl": {
+        "type": "string"
+      },
+      "fotoGestaoUrl": {
+        "type": "string"
+      },
+      "versaoFoto": {
+        "type": "integer",
+        "format": "int64"
+      }
+    }
+  },
   "QuadraRequest": {
     "type": "object",
     "properties": {
@@ -302,6 +317,9 @@ export const schemas: Record<string, Schema> = {
       "duracaoSessaoMinutos": {
         "type": "integer",
         "format": "int32"
+      },
+      "fotoUrl": {
+        "type": "string"
       }
     }
   },
@@ -458,6 +476,9 @@ export const schemas: Record<string, Schema> = {
       },
       "ativa": {
         "type": "boolean"
+      },
+      "fotoUrl": {
+        "type": "string"
       }
     }
   },
@@ -1120,6 +1141,46 @@ export const schemas: Record<string, Schema> = {
       "quadraId"
     ]
   },
+  "ModalidadeRequest": {
+    "type": "object",
+    "properties": {
+      "nome": {
+        "type": "string",
+        "maxLength": 50,
+        "minLength": 2
+      },
+      "descricao": {
+        "type": "string",
+        "maxLength": 150,
+        "minLength": 0
+      }
+    },
+    "required": [
+      "nome"
+    ]
+  },
+  "ModalidadeResponse": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "integer",
+        "format": "int32"
+      },
+      "nome": {
+        "type": "string"
+      },
+      "descricao": {
+        "type": "string"
+      },
+      "abrangencia": {
+        "type": "string",
+        "enum": [
+          "GLOBAL",
+          "ARENA"
+        ]
+      }
+    }
+  },
   "NovaAvaliacaoRequest": {
     "type": "object",
     "properties": {
@@ -1539,6 +1600,11 @@ export const schemas: Record<string, Schema> = {
           "POR_HORA",
           "POR_SESSAO"
         ]
+      },
+      "modalidade": {
+        "type": "string",
+        "maxLength": 50,
+        "minLength": 0
       }
     },
     "required": [
@@ -1587,6 +1653,9 @@ export const schemas: Record<string, Schema> = {
       "duracaoSessaoMinutos": {
         "type": "integer",
         "format": "int32"
+      },
+      "fotoUrl": {
+        "type": "string"
       }
     }
   },
@@ -1639,6 +1708,9 @@ export const schemas: Record<string, Schema> = {
       "duracaoSessaoMinutos": {
         "type": "integer",
         "format": "int32"
+      },
+      "fotoUrl": {
+        "type": "string"
       }
     }
   },
@@ -2509,6 +2581,66 @@ export const routes: Route[] = [
     "deprecated": false
   },
   {
+    "path": "/gestao/arenas/{arena}/modalidades",
+    "method": "GET",
+    "id": "listar",
+    "public": false,
+    "parameters": [
+      {
+        "name": "arena",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "nome",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      {
+        "name": "pagina",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "default": 0
+        }
+      }
+    ],
+    "multipart": false,
+    "deprecated": false
+  },
+  {
+    "path": "/gestao/arenas/{arena}/modalidades",
+    "method": "POST",
+    "id": "disponibilizar",
+    "public": false,
+    "parameters": [
+      {
+        "name": "arena",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "body": {
+      "$ref": "#/components/schemas/ModalidadeRequest"
+    },
+    "multipart": false,
+    "deprecated": false
+  },
+  {
     "path": "/avaliacoes",
     "method": "POST",
     "id": "registrar_1",
@@ -2636,6 +2768,47 @@ export const routes: Route[] = [
         }
       }
     ],
+    "multipart": false,
+    "deprecated": false
+  },
+  {
+    "path": "/administracao/modalidades",
+    "method": "GET",
+    "id": "listar_1",
+    "public": false,
+    "parameters": [
+      {
+        "name": "nome",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      {
+        "name": "pagina",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "default": 0
+        }
+      }
+    ],
+    "multipart": false,
+    "deprecated": false
+  },
+  {
+    "path": "/administracao/modalidades",
+    "method": "POST",
+    "id": "cadastrar",
+    "public": false,
+    "parameters": [],
+    "body": {
+      "$ref": "#/components/schemas/ModalidadeRequest"
+    },
     "multipart": false,
     "deprecated": false
   },
@@ -3056,6 +3229,45 @@ export const routes: Route[] = [
             "POR_SESSAO"
           ]
         }
+      },
+      {
+        "name": "modalidade",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 50,
+          "minLength": 0
+        }
+      }
+    ],
+    "multipart": false,
+    "deprecated": false
+  },
+  {
+    "path": "/catalogo/modalidades",
+    "method": "GET",
+    "id": "listar_2",
+    "public": true,
+    "parameters": [
+      {
+        "name": "nome",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      {
+        "name": "pagina",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "default": 0
+        }
       }
     ],
     "multipart": false,
@@ -3067,6 +3279,43 @@ export const routes: Route[] = [
     "id": "esportes",
     "public": true,
     "parameters": [],
+    "multipart": false,
+    "deprecated": false
+  },
+  {
+    "path": "/catalogo/busca",
+    "method": "GET",
+    "id": "buscarArenas",
+    "public": true,
+    "parameters": [
+      {
+        "name": "termo",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "name": "cidade",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "default": ""
+        }
+      },
+      {
+        "name": "pagina",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "default": 0
+        }
+      }
+    ],
     "multipart": false,
     "deprecated": false
   },
@@ -3240,13 +3489,14 @@ export type ProprietarioDetalhadoResponse = { usuarioId?: string; razaoSocial?: 
 export type AtualizarAtletaRequest = { nomeCompleto: string; versao: number };
 export type AtletaDetalhadoResponse = { usuarioId?: string; nomeCompleto?: string; cpf?: string; dataNascimento?: string; versao?: number; criadoEm?: string; atualizadoEm?: string; fotoUrl?: string; esporteIds?: (number)[] };
 export type AtualizarInteressesRequest = { esporteIds: (number)[]; versao: number };
+export type FotoPrincipalResponse = { fotoUrl?: string; fotoGestaoUrl?: string; versaoFoto?: number };
 export type QuadraRequest = { nome: string; descricao?: string; tipoPiso?: string; coberta?: boolean; esporteId?: number; precoHora?: number; esporteIds?: (number)[]; iluminada?: boolean; unidadeCobranca?: "POR_HORA" | "POR_SESSAO"; precoSessao?: number; duracaoSessaoMinutos?: number };
 export type EsporteResponse = { id?: number; nome?: string };
-export type QuadraGerenciadaResponse = { id?: string; arenaId?: string; nome?: string; descricao?: string; tipoPiso?: string; coberta?: boolean; precoHora?: number; esporteId?: number; esporte?: string; ativa?: boolean; modalidades?: (EsporteResponse)[]; iluminada?: boolean; unidadeCobranca?: "POR_HORA" | "POR_SESSAO"; precoUnitario?: number; duracaoSessaoMinutos?: number };
+export type QuadraGerenciadaResponse = { id?: string; arenaId?: string; nome?: string; descricao?: string; tipoPiso?: string; coberta?: boolean; precoHora?: number; esporteId?: number; esporte?: string; ativa?: boolean; modalidades?: (EsporteResponse)[]; iluminada?: boolean; unidadeCobranca?: "POR_HORA" | "POR_SESSAO"; precoUnitario?: number; duracaoSessaoMinutos?: number; fotoUrl?: string };
 export type HorarioRequest = { diaDaSemana: number; horaInicio: string; horaFim: string };
 export type HorarioResponse = { diaDaSemana?: number; horaInicio?: string; horaFim?: string };
 export type ArenaRequest = { nome: string; descricao?: string; endereco: string; bairro?: string; cidade: string; estado: string; latitude: number; longitude: number; fusoHorario?: string; telefoneContato?: string };
-export type ArenaResponse = { id?: string; nome?: string; descricao?: string; endereco?: string; bairro?: string; cidade?: string; estado?: string; latitude?: number; longitude?: number; fusoHorario?: string; telefoneContato?: string; situacao?: "RASCUNHO" | "EM_ANALISE" | "PUBLICADA" | "REJEITADA" | "SUSPENSA"; proprietarioId?: string; ativa?: boolean };
+export type ArenaResponse = { id?: string; nome?: string; descricao?: string; endereco?: string; bairro?: string; cidade?: string; estado?: string; latitude?: number; longitude?: number; fusoHorario?: string; telefoneContato?: string; situacao?: "RASCUNHO" | "EM_ANALISE" | "PUBLICADA" | "REJEITADA" | "SUSPENSA"; proprietarioId?: string; ativa?: boolean; fotoUrl?: string };
 export type ConfiguracaoReservasRequest = { antecedenciaMinutos: number };
 export type ConfiguracaoReservasResponse = { arenaId?: string; antecedenciaMinutos?: number };
 export type AsaasWebhookRequest = { id: string; event: string; checkout?: Checkout; payment?: Payment };
@@ -3270,6 +3520,8 @@ export type RecebimentoDinheiroRequest = { valor: number };
 export type ReservaPresencialResponse = { reserva?: ReservaResponse; registradaPor?: string; bloqueadaEm?: string; nomeCliente?: string; cpfCliente?: string; situacaoRecebimento?: "PENDENTE" | "RECEBIDO"; valorRecebido?: number; recebidoPor?: string; recebidoEm?: string };
 export type CancelamentoPresencialRequest = { motivo: string };
 export type RegistroPresencialRequest = { quadraId: string; esporteId?: number; modoInicio: "AGENDADO" | "IMEDIATO"; inicio?: string; nomeCliente?: string; cpfCliente?: string; quantidadeHoras?: number };
+export type ModalidadeRequest = { nome: string; descricao?: string };
+export type ModalidadeResponse = { id?: number; nome?: string; descricao?: string; abrangencia?: "GLOBAL" | "ARENA" };
 export type NovaAvaliacaoRequest = { reservaId: string; nota: number; comentario?: string };
 export type AvaliacaoResponse = { id?: string; arenaId?: string; nota?: number; comentario?: string; criadaEm?: string };
 export type RedefinirSenhaRequest = { token: string; senha: string };
@@ -3286,9 +3538,9 @@ export type SaudeResponse = { aplicacao?: string; estado?: string };
 export type EnderecoGeocodificadoResponse = { enderecoFormatado?: string; latitude?: number; longitude?: number; fusoHorario?: string };
 export type ReputacaoResponse = { recursoId?: string; media?: number; quantidadeAvaliacoes?: number };
 export type DisponibilidadeResponse = { inicio?: string; fim?: string; preco?: number; unidadeCobranca?: "POR_HORA" | "POR_SESSAO"; duracaoMinutos?: number };
-export type BuscaQuadrasRequest = { latitude: number; longitude: number; inicio: string; fim: string; esporteId?: number; raioKm?: number; precoMin?: number; precoMax?: number; bairro?: string; unidadeCobranca?: "POR_HORA" | "POR_SESSAO" };
-export type BuscaQuadraResponse = { quadraId?: string; arenaId?: string; nomeArena?: string; nomeQuadra?: string; distanciaKm?: number; precoHora?: number; iluminada?: boolean; unidadeCobranca?: "POR_HORA" | "POR_SESSAO"; precoUnitario?: number; duracaoSessaoMinutos?: number };
-export type QuadraResponse = { id?: string; arenaId?: string; nome?: string; descricao?: string; tipoPiso?: string; coberta?: boolean; precoHora?: number; esporteId?: number; esporte?: string; iluminada?: boolean; unidadeCobranca?: "POR_HORA" | "POR_SESSAO"; precoUnitario?: number; duracaoSessaoMinutos?: number };
+export type BuscaQuadrasRequest = { latitude: number; longitude: number; inicio: string; fim: string; esporteId?: number; raioKm?: number; precoMin?: number; precoMax?: number; bairro?: string; unidadeCobranca?: "POR_HORA" | "POR_SESSAO"; modalidade?: string };
+export type BuscaQuadraResponse = { quadraId?: string; arenaId?: string; nomeArena?: string; nomeQuadra?: string; distanciaKm?: number; precoHora?: number; iluminada?: boolean; unidadeCobranca?: "POR_HORA" | "POR_SESSAO"; precoUnitario?: number; duracaoSessaoMinutos?: number; fotoUrl?: string };
+export type QuadraResponse = { id?: string; arenaId?: string; nome?: string; descricao?: string; tipoPiso?: string; coberta?: boolean; precoHora?: number; esporteId?: number; esporte?: string; iluminada?: boolean; unidadeCobranca?: "POR_HORA" | "POR_SESSAO"; precoUnitario?: number; duracaoSessaoMinutos?: number; fotoUrl?: string };
 export type ProprietarioResponse = { id?: string; razaoSocial?: string; situacao?: "PENDENTE" | "APROVADA" | "REJEITADA" };
 export type ArenaAdministrativaResponse = { id?: string; nome?: string; endereco?: string; cidade?: string; estado?: string; proprietarioId?: string; situacao?: "RASCUNHO" | "EM_ANALISE" | "PUBLICADA" | "REJEITADA" | "SUSPENSA" };
 export type DesativacaoPerfilResponse = { perfilDesativado?: "ATLETA" | "PROPRIETARIO" | "ADMINISTRADOR"; contaDesativada?: boolean; perfisRestantes?: ("ATLETA" | "PROPRIETARIO" | "ADMINISTRADOR")[] };

@@ -12,6 +12,12 @@ test('validação exibe erros nos campos sem aceitar data inexistente',()=>{
  for(const field of ['name','document','email','password','birthDate','confirmPassword'])assert.ok(errors[field],field);
  assert.ok(errors.birthDate.includes('DD/MM/AAAA'));
 });
+test('cadastro vazio não acusa senhas diferentes',()=>{
+ const errors=validateRegistration({...good,role:'owner',name:'',document:'',phone:'',email:'',password:''},'');
+ assert.ok(errors.password);
+ assert.equal(errors.confirmPassword,undefined);
+ assert.equal(validateRegistration({...good,password:'SenhaDeTeste123!'},'').confirmPassword,'Confirme a senha.');
+});
 test('validadores web e mobile concordam nos erros do gestor',()=>{
  const input={...good,role:'owner',document:'12',phone:''};const mobile=validateRegistration(input,'outra'),web=signupFieldErrors(input,'outra');
  assert.equal(web.document,mobile.document);assert.equal(web.confirmation,mobile.confirmPassword);
