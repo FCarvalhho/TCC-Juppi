@@ -1,0 +1,5 @@
+*
+!Dockerfile
+!proxy-webhook.mjs
+!proxy-webhook.test.mjs
+!iniciar-proxy.mjs

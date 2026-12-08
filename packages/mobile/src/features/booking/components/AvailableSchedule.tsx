@@ -1,0 +1,21 @@
+import {availableStarts} from '../lib/availableStarts';
+import {useEffect,useState} from 'react';
+import {ActivityIndicator,Pressable,Text,View} from 'react-native';
+import {useAppTheme} from '../../../theme/AppThemeProvider';
+import {api} from '../../live/api';
+import type {DisponibilidadeResponse} from '../../live/contracts';
+import {localDate} from '../lib/date';
+
+export function AvailableSchedule({courtId,minutes,value,onChange,disabled=false}:{courtId:string;minutes:number;value:string;onChange:(value:string)=>void;disabled?:boolean}){
+ const {colors}=useAppTheme();const [date,setDate]=useState(localDate());const [offset,setOffset]=useState(0);
+ const [state,setState]=useState<{key:string;rows:DisponibilidadeResponse[];error:string}>({key:'',rows:[],error:''});
+ const key=courtId+'|'+date;const now=new Date(),month=new Date(now.getFullYear(),now.getMonth()+offset,1);
+ const dateKey=(day:number)=>`${month.getFullYear()}-${String(month.getMonth()+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+ useEffect(()=>{let active=true;if(!courtId)return;api.call<DisponibilidadeResponse[]>('disponibilidade',{params:{id:courtId},query:{data:date}}).then(rows=>{if(active)setState({key,rows,error:''});}).catch(e=>{if(active)setState({key,rows:[],error:e instanceof Error?e.message:'Falha ao consultar horários.'});});return()=>{active=false;};},[courtId,date,key]);
+ const slots=state.key===key?availableStarts(state.rows,minutes):[];
+ return <View style={{gap:12}}><Text style={{color:colors.text,fontWeight:'700'}}>Escolha o dia e um horário disponível</Text>
+ <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>{[-1,0,1].map(delta=>delta===0?<Text key={delta} style={{color:colors.text}}>{month.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</Text>:<Pressable key={delta} accessibilityRole="button" accessibilityLabel={delta<0?'Mês anterior':'Próximo mês'} disabled={disabled||(delta<0?offset===0:offset===3)} onPress={()=>{const next=new Date(month.getFullYear(),month.getMonth()+delta,1);setOffset(offset+delta);const first=`${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,'0')}-01`;setDate(first<localDate()?localDate():first);onChange('');}} style={{padding:14}}><Text style={{color:colors.primary}}>{delta<0?'‹':'›'}</Text></Pressable>)}</View>
+ <View style={{flexDirection:'row',flexWrap:'wrap'}}>{['D','S','T','Q','Q','S','S'].map((day,i)=><Text key={'week'+i} style={{width:'14.285714%',textAlign:'center',color:colors.textMuted}}>{day}</Text>)}{Array.from({length:month.getDay()},(_,i)=><View key={'blank'+i} style={{width:'14.285714%'}}/>)}{Array.from({length:new Date(month.getFullYear(),month.getMonth()+1,0).getDate()},(_,i)=>i+1).map(day=><Pressable key={day} accessibilityRole="button" accessibilityLabel={dateKey(day)} accessibilityState={{selected:date===dateKey(day)}} disabled={disabled||dateKey(day)<localDate()} onPress={()=>{setDate(dateKey(day));onChange('');}} style={{width:'14.285714%',minHeight:44,alignItems:'center',justifyContent:'center',backgroundColor:date===dateKey(day)?colors.primary:colors.surface}}><Text style={{color:date===dateKey(day)?colors.background:dateKey(day)<localDate()?colors.textMuted:colors.text}}>{day}</Text></Pressable>)}</View>
+ {!courtId?<Text style={{color:colors.textMuted}}>Selecione a quadra.</Text>:state.key!==key?<ActivityIndicator color={colors.primary}/>:state.error?<Text accessibilityRole="alert" style={{color:colors.error}}>{state.error}</Text>:<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{slots.map(slot=><Pressable key={slot.inicio} accessibilityRole="button" accessibilityState={{selected:value===slot.inicio}} disabled={disabled} onPress={()=>onChange(slot.inicio!)} style={{padding:14,borderRadius:12,borderWidth:1,borderColor:colors.border,backgroundColor:value===slot.inicio?colors.primary:colors.surface}}><Text style={{color:value===slot.inicio?colors.background:colors.text}}>{slot.inicio?.slice(11,16)}</Text></Pressable>)}{!slots.length&&<Text style={{color:colors.textMuted}}>Sem horários para a duração contratada neste dia.</Text>}</View>}
+ <Text style={{color:colors.textMuted}}>Horários no fuso da arena. A disponibilidade será confirmada ao enviar.</Text></View>;
+}
