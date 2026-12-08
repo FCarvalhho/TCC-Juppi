@@ -8,6 +8,8 @@ O webhook autenticado apenas persiste o evento. O backend consulta o provedor, v
 
 Antes de pagar, use POST /api/v1/reservas/online/previa e mostre o aviso. Criação exige Idempotency-Key. O preço é calculado no servidor. A confirmação sem cobrança exige benefício de 100%; não há reserva online gratuita sem esse benefício.
 
+As respostas de reserva acrescentam `fusoHorario`, obtido do cadastro da arena, inclusive dentro do checkout e do registro presencial, nas consultas e nas listagens. `inicio` e `fim` continuam sendo instantes em UTC (`Z`). O consumidor deve converter ambos para o fuso informado antes de exibir a data e a hora, sem alterar o instante enviado à API e sem usar o fuso do aparelho como substituto. Exemplo: `inicio=2026-12-08T15:00:00Z`, `fim=2026-12-08T18:00:00Z` e `fusoHorario=America/Sao_Paulo` representam 08/12/2026 das 12h às 15h na arena. O campo usa o fuso cadastrado na arena no momento da consulta; não é uma cópia histórica do fuso na contratação. Não exige migração nem deslocamento dos horários já gravados. O frontend precisa consumir esse campo para corrigir a apresentação.
+
 Cancelamento do atleta: mais de seis horas devolve integralmente; seis horas ou menos, antes do início, devolve 50%; início/falta não gera reembolso. Não há janela gratuita após pagar. Antes de cancelar, consulte a prévia. R$ 30,01 geram R$ 15,01 de devolução na regra de metade.
 
 O valor bruto é preservado. A devolução solicitada e a efetivamente conciliada são campos distintos; apenas estornos DONE contam como devolvidos. Resultado indeterminado não autoriza reenviar um estorno cegamente. A obrigação persiste para conciliação, mesmo quando o provedor está indisponível.
