@@ -93,6 +93,7 @@ class ServicoPresenciaisTest {
                         1,
                         relogio.instant().plusSeconds(3600),
                         relogio.instant().plusSeconds(7200),
+                        "America/Sao_Paulo",
                         status,
                         ModalidadeReserva.PRESENCIAL,
                         preco,

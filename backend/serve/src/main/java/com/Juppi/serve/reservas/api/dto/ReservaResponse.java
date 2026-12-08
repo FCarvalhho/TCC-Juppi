@@ -4,6 +4,8 @@ import com.Juppi.serve.reservas.dominio.ModalidadeReserva;
 import com.Juppi.serve.reservas.dominio.Reserva;
 import com.Juppi.serve.reservas.dominio.StatusReserva;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -18,6 +20,12 @@ public record ReservaResponse(
         int esporteId,
         Instant inicio,
         Instant fim,
+        @Schema(
+                        description =
+                                "Fuso da arena para apresentar início e fim, que permanecem em"
+                                    + " UTC.",
+                        example = "America/Sao_Paulo")
+                String fusoHorario,
         StatusReserva status,
         ModalidadeReserva modalidadeReserva,
         BigDecimal precoTotal,
@@ -40,6 +48,7 @@ public record ReservaResponse(
                 r.esporteId(),
                 r.inicio(),
                 r.fim(),
+                r.fusoHorario(),
                 r.status(),
                 r.modalidadeReserva(),
                 r.precoTotal(),
