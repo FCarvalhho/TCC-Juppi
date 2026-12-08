@@ -25,7 +25,7 @@ public class JdbcRepositorioReservas implements RepositorioReservas {
 
     private static final String CONSULTA =
             """
-            SELECT r.id,r.quadra_id,r.atleta_id,q.arena_id,a.nome AS nome_arena,q.nome AS nome_quadra,r.esporte_id,
+            SELECT r.id,r.quadra_id,r.atleta_id,q.arena_id,a.nome AS nome_arena,q.nome AS nome_quadra,a.fuso_horario,r.esporte_id,
             r.inicio_em,r.fim_em,r.status::text,r.modalidade_reserva,r.preco_total_contratado,r.criado_em,r.confirmada_em,r.motivo_cancelamento,
             r.unidade_cobranca_contratada,r.preco_unitario_contratado,r.duracao_contratada_minutos,r.preco_integral_contratado,r.beneficio_id,r.percentual_beneficio_contratado,r.remarcada_de_id
             FROM reservas.reservas r JOIN catalogo.quadras q ON q.id=r.quadra_id JOIN catalogo.arenas a ON a.id=q.arena_id
@@ -43,6 +43,7 @@ public class JdbcRepositorioReservas implements RepositorioReservas {
                             rs.getInt("esporte_id"),
                             rs.getTimestamp("inicio_em").toInstant(),
                             rs.getTimestamp("fim_em").toInstant(),
+                            rs.getString("fuso_horario"),
                             StatusReserva.valueOf(rs.getString("status")),
                             ModalidadeReserva.valueOf(rs.getString("modalidade_reserva")),
                             rs.getBigDecimal("preco_total_contratado"),

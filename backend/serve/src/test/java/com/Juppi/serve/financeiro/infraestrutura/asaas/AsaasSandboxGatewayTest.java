@@ -85,6 +85,7 @@ class AsaasSandboxGatewayTest {
                         1,
                         agora.plusSeconds(86400),
                         agora.plusSeconds(90000),
+                        "America/Sao_Paulo",
                         StatusReserva.PAGAMENTO_PENDENTE,
                         ModalidadeReserva.ONLINE,
                         new BigDecimal("150.50"),

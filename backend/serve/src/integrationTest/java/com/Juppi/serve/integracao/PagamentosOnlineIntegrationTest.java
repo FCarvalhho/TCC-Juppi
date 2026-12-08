@@ -7,6 +7,8 @@ import com.Juppi.serve.financeiro.dominio.*;
 import com.Juppi.serve.reservas.aplicacao.ExpirarReservas;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -41,6 +43,133 @@ class PagamentosOnlineIntegrationTest extends SuporteApiIntegration {
     @Autowired GatewaySimulado gateway;
     @Autowired ProcessarPagamentos processamento;
     @Autowired ExpirarReservas expirar;
+
+    @ParameterizedTest
+    @CsvSource({"America/Sao_Paulo, PIX", "America/Manaus, CARTAO_CREDITO"})
+    void reservasECheckoutsInformamFusoDaArenaSemDeslocarInstantes(
+            String fusoHorario, String metodo) throws Exception {
+        var c = cenario(ZoneId.of(fusoHorario));
+        var inicio = OffsetDateTime.parse(c.inicio()).withHour(12);
+        var entrada = new HashMap<>(dados(c, metodo));
+        entrada.put("inicio", inicio.toString());
+        entrada.put("quantidadeHoras", 3);
+        var disponiveis =
+                lista(
+                        requisitar(
+                                "GET",
+                                "/catalogo/quadras/"
+                                        + c.quadra()
+                                        + "/disponibilidade?data="
+                                        + inicio.toLocalDate(),
+                                null,
+                                null,
+                                200));
+        assertTrue(
+                disponiveis.stream()
+                        .anyMatch(h ->
+                                OffsetDateTime.parse(h.get("inicio").toString())
+                                        .toInstant()
+                                        .equals(inicio.toInstant())));
+
+        var checkout = obj(online(c, entrada, UUID.randomUUID(), 201));
+        var reserva = reserva(checkout);
+        String reservaId = reserva.get("id").toString();
+        verificarHorarioReserva(reserva, fusoHorario, inicio, 3);
+        assertEquals(300, ((Number) reserva.get("precoTotal")).intValue());
+        verificarHorarioReserva(
+                obj(requisitar("GET", "/reservas/" + reservaId, c.atleta().token(), null, 200)),
+                fusoHorario,
+                inicio,
+                3);
+        verificarHorarioReserva(
+                lista(requisitar("GET", "/reservas/minhas", c.atleta().token(), null, 200)).stream()
+                        .filter(r -> reservaId.equals(r.get("id")))
+                        .findFirst()
+                        .orElseThrow(),
+                fusoHorario,
+                inicio,
+                3);
+        verificarHorarioReserva(
+                lista(
+                                requisitar(
+                                        "GET",
+                                        "/gestao/arenas/" + c.arena() + "/reservas",
+                                        c.gestor().token(),
+                                        null,
+                                        200))
+                        .stream()
+                        .filter(r -> reservaId.equals(r.get("id")))
+                        .findFirst()
+                        .orElseThrow(),
+                fusoHorario,
+                inicio,
+                3);
+        verificarHorarioReserva(
+                reserva(
+                        obj(
+                                requisitar(
+                                        "GET",
+                                        "/reservas/online/" + checkout.get("id"),
+                                        c.atleta().token(),
+                                        null,
+                                        200))),
+                fusoHorario,
+                inicio,
+                3);
+
+        UUID checkoutId = UUID.fromString(checkout.get("id").toString());
+        gateway.alterar(checkoutId, null, "RECEIVED");
+        var confirmada = reserva(sincronizar(c, checkoutId));
+        verificarHorarioReserva(confirmada, fusoHorario, inicio, 3);
+        assertEquals("CONFIRMADA", confirmada.get("status"));
+        assertEquals(300, ((Number) confirmada.get("precoTotal")).intValue());
+
+        var inicioPresencial = inicio.plusDays(1);
+        var presencial =
+                obj(
+                        requisitar(
+                                "POST",
+                                "/gestao/arenas/" + c.arena() + "/reservas-presenciais",
+                                c.gestor().token(),
+                                Map.of(
+                                        "quadraId",
+                                        c.quadra(),
+                                        "esporteId",
+                                        c.esporte(),
+                                        "modoInicio",
+                                        "AGENDADO",
+                                        "inicio",
+                                        inicioPresencial.toString(),
+                                        "quantidadeHoras",
+                                        3),
+                                201));
+        verificarHorarioReserva(reserva(presencial), fusoHorario, inicioPresencial, 3);
+        verificarHorarioReserva(
+                reserva(
+                        obj(
+                                requisitar(
+                                        "GET",
+                                        "/gestao/reservas-presenciais/"
+                                                + reserva(presencial).get("id"),
+                                        c.gestor().token(),
+                                        null,
+                                        200))),
+                fusoHorario,
+                inicioPresencial,
+                3);
+    }
+
+    private void verificarHorarioReserva(
+            Map<String, Object> reserva, String fusoHorario, OffsetDateTime inicio, int horas) {
+        assertEquals(fusoHorario, reserva.get("fusoHorario"));
+        assertEquals(inicio.toInstant().toString(), reserva.get("inicio"));
+        assertEquals(inicio.plusHours(horas).toInstant().toString(), reserva.get("fim"));
+        assertEquals(
+                inicio.toLocalDateTime(),
+                Instant.parse(reserva.get("inicio").toString())
+                        .atZone(ZoneId.of(reserva.get("fusoHorario").toString()))
+                        .toLocalDateTime());
+    }
 
     @Test
     void reservaPertoDaPartidaTemAvisoEDevolveMetadeArredondadaAFavorDoAtleta() throws Exception {
@@ -159,7 +288,9 @@ class PagamentosOnlineIntegrationTest extends SuporteApiIntegration {
         assertEquals(
                 1,
                 contar(
-                        "SELECT count(*) FROM reservas.reservas WHERE id=?::uuid AND duracao_contratada_minutos=120 AND preco_unitario_contratado=100 AND preco_integral_contratado=200",
+                        "SELECT count(*) FROM reservas.reservas WHERE id=?::uuid AND"
+                            + " duracao_contratada_minutos=120 AND preco_unitario_contratado=100"
+                            + " AND preco_integral_contratado=200",
                         r.get("id").toString()));
     }
 
@@ -333,8 +464,6 @@ class PagamentosOnlineIntegrationTest extends SuporteApiIntegration {
             String inicio) {}
 
     Cenario cenario() throws Exception {
-        var atleta = atleta();
-        var gestor = proprietario();
         int deslocamento = 12 - Instant.now().atOffset(ZoneOffset.UTC).getHour();
         ZoneId fuso =
                 ZoneId.of(
@@ -344,6 +473,12 @@ class PagamentosOnlineIntegrationTest extends SuporteApiIntegration {
                                         + (deslocamento > 0
                                                 ? "-" + deslocamento
                                                 : "+" + (-deslocamento)));
+        return cenario(fuso);
+    }
+
+    Cenario cenario(ZoneId fuso) throws Exception {
+        var atleta = atleta();
+        var gestor = proprietario();
         String arena =
                 (String)
                         obj(requisitar(
