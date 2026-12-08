@@ -1,6 +1,7 @@
+import { FocusManagedModal } from '@/src/components/FocusManagedModal';
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PrimaryButton } from '@/src/components/PrimaryButton';
 import { useAppTheme } from '@/src/theme/AppThemeProvider';
 import type { Booking } from '../../booking/types/booking';
@@ -73,7 +74,7 @@ export function BusinessReservationsScreen({ service }: { service: OwnerWorkspac
       {Array.from({length:24},(_,hour)=>hour).filter(hour=>!compact||hour>=firstHour).map(hour=>{const atHour=visible.filter(item=>Number(item.time.slice(0,2))===hour).sort((x,y)=>x.time.localeCompare(y.time));return <View key={hour} style={[calendarStyles.hourRow,{borderColor:colors.border}]}><Text style={[calendarStyles.hourLabel,{color:colors.textMuted}]}>{String(hour).padStart(2,'0')}:00</Text><View style={calendarStyles.hourEvents}>{atHour.length?atHour.map(booking=><WorkspaceBookingCard key={booking.id} booking={booking} action={booking.status==='confirmed'?<Pressable accessibilityRole="button" accessibilityLabel={`Cancelar reserva de ${booking.contactName} em ${displayDate(booking.date)} às ${booking.time}`} onPress={()=>{setSelected(booking);setSelectionTime(Date.now());setError('');setReason('');setPercent('');setWeeks('4');}} style={styles.link}><Text style={[styles.linkText,{color:colors.error}]}>Cancelar reserva</Text></Pressable>:undefined}/>):<Text style={{color:colors.textMuted}}>—</Text>}</View></View>;})}
       {!visible.length&&<Text style={{color:colors.textMuted,marginTop:12}}>Nenhuma reserva neste dia com os filtros atuais.</Text>}
     </View>}
-    <Modal visible={selected !== null} transparent animationType="fade" onRequestClose={() => { if (!busy) setSelected(null); }}>
+    <FocusManagedModal visible={selected !== null} transparent animationType="fade" onRequestClose={() => { if (!busy) setSelected(null); }}>
       <View style={styles.modalOverlay}><View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.92 }]} />
         <ScrollView accessibilityViewIsModal role="dialog" aria-label="Cancelar reserva" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 17 }} style={[styles.modal, { backgroundColor: colors.surface, borderColor: colors.border, maxHeight: '85%' }]}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>Cancelar esta reserva?</Text><Text style={[styles.body, { color: colors.text }]}>{selected?.venueName} · {selected && displayDate(selected.date)} às {selected?.time}</Text>
@@ -86,7 +87,7 @@ export function BusinessReservationsScreen({ service }: { service: OwnerWorkspac
           <PrimaryButton label="Manter reserva" secondary disabled={busy} onPress={() => setSelected(null)} /><PrimaryButton label="Confirmar cancelamento" loading={busy} onPress={() => void cancel()} />
         </ScrollView>
       </View>
-    </Modal>
+    </FocusManagedModal>
   </WorkspacePage>;
 }
 

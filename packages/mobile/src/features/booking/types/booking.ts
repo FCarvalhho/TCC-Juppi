@@ -12,6 +12,7 @@ export type BookingDraft = {
   sport: SportCategory;
   date: string;
   time: string;
+  timeZone?: string;
   durationHours: number;
   pricePerHour: number;
   total: number; unit?:'POR_HORA'|'POR_SESSAO';preview?:PreviaReservaOnlineResponse;benefitId?:string;

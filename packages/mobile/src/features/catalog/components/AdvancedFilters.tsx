@@ -1,4 +1,5 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FocusManagedModal } from '@/src/components/FocusManagedModal';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/src/components/PrimaryButton';
 import { useAppTheme } from '@/src/theme/AppThemeProvider';
@@ -13,7 +14,7 @@ const sortOptions: { value: CatalogSort; label: string }[] = [
 
 export function AdvancedFilters({ visible, onClose, catalog }: Props) {
   const { colors } = useAppTheme();
-  return <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+  return <FocusManagedModal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
     <View style={styles.overlay}>
       <SafeAreaView edges={['bottom']} style={[styles.sheet, { backgroundColor: colors.background }]}>
         <View style={styles.header}><Text style={[styles.title, { color: colors.text }]}>Filtros e ordenação</Text>
@@ -30,7 +31,7 @@ export function AdvancedFilters({ visible, onClose, catalog }: Props) {
         <View style={styles.footer}><PrimaryButton label={`Ver ${catalog.filtered.length} ${catalog.filtered.length === 1 ? 'espaço' : 'espaços'}`} onPress={onClose} /></View>
       </SafeAreaView>
     </View>
-  </Modal>;
+  </FocusManagedModal>;
 }
 
 function Chip({ label, selected, disabled = false, onPress }: { label: string; selected: boolean; disabled?: boolean; onPress: () => void }) {

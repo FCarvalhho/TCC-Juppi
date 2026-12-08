@@ -1,4 +1,5 @@
 import { allPages } from '../live/pagination';
+import { reservationTime } from '../booking/lib/reservationTime';
 import { CATEGORY_LABELS, type SportIcon } from '../catalog/types/catalog';
 import { api } from '../live/api';
 import { validateForm } from '../live/validation';
@@ -29,9 +30,22 @@ export function venue({ arena, court }: { arena: ArenaResponse; court: QuadraGer
     categories: court.modalidades?.map(s => category(s.nome)) ?? [category(court.esporte)], pricePerHour: court.precoHora ?? court.precoUnitario ?? 0, unit:court.unidadeCobranca??'POR_HORA',sessionMinutes:court.duracaoSessaoMinutos, rating: 0, reviewCount: 0, availableToday: false,
     amenities: [court.coberta ? 'Coberta' : '', court.iluminada ? 'Iluminação' : ''].filter(Boolean), status: court.ativa === false ? 'inactive' as const : 'active' as const };
 }
-export function booking(r: ReservaResponse) {
+const arenaZones = new Map<string, Promise<string | undefined>>();
+export async function bookingInArena(r: ReservaResponse, knownTimeZone?: string) {
+  if (knownTimeZone) return booking(r, knownTimeZone);
+  if (!r.arenaId) return booking(r);
+  let zone = arenaZones.get(r.arenaId);
+  if (!zone) {
+    zone = api.call<ArenaResponse>('arena_1', { params: { id: r.arenaId } })
+      .then(arena => arena.fusoHorario).catch(() => { arenaZones.delete(r.arenaId!); return undefined; });
+    arenaZones.set(r.arenaId, zone);
+  }
+  return booking(r, await zone);
+}
+export function booking(r: ReservaResponse, timeZone?: string) {
   const start = r.inicio ?? ''; const end = r.fim ?? start;
-  return { id: r.id!, venueId: r.quadraId!, venueName: `${r.nomeArena ?? ''} · ${r.nomeQuadra ?? ''}`, neighborhood: '', sport: sportNames.get(r.esporteId??0)??'Modalidade não informada', date: start.slice(0, 10), time: start.slice(11, 16), durationHours: (Date.parse(end) - Date.parse(start)) / 3600000,
+  const local = reservationTime(start, timeZone);
+  return { id: r.id!, venueId: r.quadraId!, venueName: `${r.nomeArena ?? ''} · ${r.nomeQuadra ?? ''}`, neighborhood: '', sport: sportNames.get(r.esporteId??0)??'Modalidade não informada', date: local.date, time: local.time, durationHours: (Date.parse(end) - Date.parse(start)) / 3600000,
     pricePerHour: r.condicoes?.precoUnitario ?? 0, total: r.precoTotal ?? 0, status: r.status === 'CONFIRMADA' ? 'confirmed' as const : r.status?.startsWith('CANCELADA') ? 'cancelled' as const : r.status==='CONCLUIDA'?'completed' as const:r.status==='EXPIRADA'?'expired' as const:r.status==='AUSENCIA'?'absent' as const:r.status==='REJEITADA'?'rejected' as const:'pending' as const,
     statusLabel: r.status?.replaceAll('_', ' ') ?? 'PENDENTE', paymentMethod: 'unknown' as const, contactName: r.modalidadeReserva==='PRESENCIAL'?'Cliente presencial':'Atleta', contactEmail: '', modality: r.modalidadeReserva, startsAt: start };
 }
@@ -40,12 +54,12 @@ export async function ownerBookings() {
   const arenas=await ownedArenas();
   const modalityResults=await Promise.allSettled(arenas.map(a=>allPages<ModalidadeResponse>('listar',{arena:a.id!})));
   for(const result of modalityResults)if(result.status==='fulfilled')for(const sport of result.value)if(sport.id)sportNames.set(sport.id,category(sport.nome));
-  const rows=(await Promise.all(arenas.map(a => allPages<ReservaResponse>('daArena', { id: a.id! })))).flat();return Promise.all(rows.map(async r=>{const item={...booking(r),receiptStatus:undefined as string|undefined,receivedAmount:undefined as number|undefined};if(r.modalidadeReserva!=='PRESENCIAL')return item;try{const receipt=await api.call<{situacaoRecebimento?:string;valorRecebido?:number;nomeCliente?:string}>('consultar_5',{params:{reserva:r.id!}});return {...item,contactName:receipt.nomeCliente??item.contactName,receiptStatus:receipt.situacaoRecebimento?.replaceAll('_',' '),receivedAmount:receipt.valorRecebido};}catch{return {...item,receiptStatus:'Não foi possível consultar o recebimento'};}}));
+  const rows=(await Promise.all(arenas.map(a => allPages<ReservaResponse>('daArena', { id: a.id! })))).flat();return Promise.all(rows.map(async r=>{const item={...await bookingInArena(r,arenas.find(arena=>arena.id===r.arenaId)?.fusoHorario),receiptStatus:undefined as string|undefined,receivedAmount:undefined as number|undefined};if(r.modalidadeReserva!=='PRESENCIAL')return item;try{const receipt=await api.call<{situacaoRecebimento?:string;valorRecebido?:number;nomeCliente?:string}>('consultar_5',{params:{reserva:r.id!}});return {...item,contactName:receipt.nomeCliente??item.contactName,receiptStatus:receipt.situacaoRecebimento?.replaceAll('_',' '),receivedAmount:receipt.valorRecebido};}catch{return {...item,receiptStatus:'Não foi possível consultar o recebimento'};}}));
 }
 export async function cancelOwner(id: string, details: { motivo: string; percentualBeneficio?: number; validadeSemanas?: number }) {
   const r = await api.call<ReservaResponse>('consultar_3', { params: { id } });
   await api.call(r.modalidadeReserva === 'PRESENCIAL' ? 'cancelar_2' : 'cancelar_1', { params: { reserva: id }, body: r.modalidadeReserva === 'PRESENCIAL' ? { motivo: details.motivo } : details });
-  return booking(await api.call<ReservaResponse>('consultar_3', { params: { id } }));
+  return bookingInArena(await api.call<ReservaResponse>('consultar_3', { params: { id } }));
 }
 export function metrics(items: ReturnType<typeof booking>[]) {
   const confirmed = items.filter(b => b.status === 'confirmed');

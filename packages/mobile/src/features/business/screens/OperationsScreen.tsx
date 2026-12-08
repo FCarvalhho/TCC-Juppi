@@ -1,8 +1,9 @@
+import { FocusManagedModal } from '@/src/components/FocusManagedModal';
 import {RescheduleForm} from '../../booking/components/RescheduleForm';
 import {useRouter} from 'expo-router';
 import {useAuthSession} from '../../auth/session/AuthSessionProvider';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Modal, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { AppPage } from '@/src/components/AppPage';
 import { PrimaryButton } from '@/src/components/PrimaryButton';
 import { useAppTheme } from '@/src/theme/AppThemeProvider';
@@ -52,7 +53,7 @@ export function OperationsScreen({initial,initialBooking,initialEdit}:{initial:P
     {w.ready&&!w.busy&&!w.rows.length&&<Text style={{color:colors.textMuted,marginVertical:18}}>Nenhum registro nesta página. Use as ações acima para começar.</Text>}
     {['beneficios','catalog','reservas','arenaBookings','arenaModalities','ratings','courtRatings'].includes(w.page.kind)&&<View style={{gap:10}}><Text style={{color:colors.text}}>Página {Number(w.page.query?.pagina??0)+1}</Text><PrimaryButton secondary label="Anterior" disabled={w.busy||!Number(w.page.query?.pagina??0)} onPress={()=>w.navigate({...w.page,query:{...w.page.query,pagina:Number(w.page.query?.pagina??0)-1}})}/><PrimaryButton secondary label="Próxima" disabled={w.busy||w.hasNext!==true} onPress={()=>w.navigate({...w.page,query:{...w.page.query,pagina:Number(w.page.query?.pagina??0)+1}})}/></View>}
     {w.hasNext===null&&<Text accessibilityRole="alert" style={{color:colors.textMuted}}>Não foi possível conferir a próxima página. Use Atualizar para tentar novamente.</Text>}
-    <Modal visible={!!w.action} animationType="slide" onRequestClose={closeForm}>
+    <FocusManagedModal visible={!!w.action} animationType="slide" onRequestClose={closeForm}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:24,paddingTop:55,paddingBottom:50,backgroundColor:colors.background,flexGrow:1}}>
         {w.action&&<><Text accessibilityRole="header" style={{color:colors.text,fontWeight:'800',fontSize:24,marginBottom:16}}>{w.action.label}</Text>
           {!!w.action.message&&<Text style={{color:colors.textMuted,marginBottom:16}}>{w.action.message}</Text>}
@@ -62,7 +63,7 @@ export function OperationsScreen({initial,initialBooking,initialEdit}:{initial:P
           <View style={{marginTop:16}}><PrimaryButton secondary label="Voltar sem salvar" disabled={w.busy} onPress={closeForm}/></View>
         </>}
       </ScrollView>
-    </Modal>
+    </FocusManagedModal>
   </AppPage>;
 }
 

@@ -1,7 +1,8 @@
+import { FocusManagedModal } from '@/src/components/FocusManagedModal';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppTheme } from '@/src/theme/AppThemeProvider';
 import type { Palette } from '@/src/theme/palette';
 import { PasswordVisibilityButton } from '@/src/components/PasswordVisibilityButton';
@@ -60,7 +61,7 @@ export function RegistrationForm({ role, service, onFieldError }: { role: UserRo
       <PrimaryButton label={form.success ? 'Conta criada' : 'Criar conta'} onPress={() => void submit()}
         loading={form.loading} disabled={form.success} />
       <Text style={[styles.formNote, { color: colors.textMuted }]}>Seus dados serão enviados para criar sua conta.</Text>
-      <Modal visible={showSuccess} transparent animationType="fade" onRequestClose={() => setShowSuccess(false)}>
+      <FocusManagedModal visible={showSuccess} transparent animationType="fade" onRequestClose={() => setShowSuccess(false)}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>Conta criada!</Text>
@@ -71,7 +72,7 @@ export function RegistrationForm({ role, service, onFieldError }: { role: UserRo
             </Pressable>
           </View>
         </View>
-      </Modal>
+      </FocusManagedModal>
     </Animated.View>
   );
 }

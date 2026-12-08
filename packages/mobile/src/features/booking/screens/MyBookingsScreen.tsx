@@ -1,6 +1,7 @@
+import { FocusManagedModal } from '@/src/components/FocusManagedModal';
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ActivityIndicator, Modal, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { AppPage } from '@/src/components/AppPage';
 import { PrimaryButton } from '@/src/components/PrimaryButton';
 import { useAppTheme } from '@/src/theme/AppThemeProvider';
@@ -28,11 +29,11 @@ export function MyBookingsScreen({service,view}:{service:BookingService;view:'up
       {item.statusLabel==='CANCELADA PELO PROPRIETARIO'&&<PrimaryButton secondary label="Reembolso ou remarcação" onPress={()=>router.push({pathname:'/account/[section]',params:{section:'solutions'}})}/>}
       {view==='reviews'&&<PrimaryButton secondary label="Avaliar experiência" onPress={()=>router.push({pathname:'/booking/review/[id]',params:{id:item.id}})}/>}
     </View>)}
-    <Modal visible={!!selected} animationType="slide" onRequestClose={()=>{if(!busy)setSelected(null);}}><ScrollView contentContainerStyle={{backgroundColor:colors.background,flexGrow:1,padding:24,paddingTop:64,gap:18}}><Text style={{color:colors.text,fontSize:24,fontWeight:'800'}}>Antes de cancelar</Text><Text style={{color:colors.textMuted}}>{selected?.venueName}</Text>
+    <FocusManagedModal visible={!!selected} animationType="slide" onRequestClose={()=>{if(!busy)setSelected(null);}}><ScrollView contentContainerStyle={{backgroundColor:colors.background,flexGrow:1,padding:24,paddingTop:64,gap:18}}><Text style={{color:colors.text,fontSize:24,fontWeight:'800'}}>Antes de cancelar</Text><Text style={{color:colors.textMuted}}>{selected?.venueName}</Text>
       {busy&&<ActivityIndicator color={colors.primary}/>}
       {preview&&<View style={{gap:12,backgroundColor:colors.surface,padding:20,borderRadius:16}}><Text style={{color:colors.text}}>Valor pago: {money(preview.valorPago)}</Text><Text style={{color:colors.text}}>Devolução prevista: {money(preview.valorReembolso)}</Text><Text style={{color:colors.text}}>Valor retido: {money(preview.valorRetido)}</Text><Text style={{color:colors.textMuted,lineHeight:22}}>{preview.aviso}</Text><Text style={{color:colors.textMuted,lineHeight:22}}>A solicitação de devolução será processada pelo serviço. A confirmação do estorno pode ocorrer depois do cancelamento.</Text></View>}
       {!!cancelError&&<Text accessibilityRole="alert" style={{color:colors.error}}>{cancelError}</Text>}
       <PrimaryButton label="Confirmar cancelamento" disabled={!preview?.permitido||busy} onPress={()=>void cancel()}/><PrimaryButton secondary label="Manter reserva" disabled={busy} onPress={()=>setSelected(null)}/>
-    </ScrollView></Modal>
+    </ScrollView></FocusManagedModal>
   </AppPage>;
 }

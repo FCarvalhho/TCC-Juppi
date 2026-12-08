@@ -53,7 +53,7 @@ export function SlotSelectionScreen({ venueId, catalog, bookings, selection={} }
     setError('');
     try {
       const draft = await bookings.createDraft({ venueId, venueName: venue.name, neighborhood: venue.neighborhood,
-        sport, date, time: selected, durationHours: duration, pricePerHour: venue.pricePerHour });
+        sport, date, time: selected, timeZone: venue.timeZone, durationHours: duration, pricePerHour: venue.pricePerHour });
       router.push({ pathname: '/booking/checkout', params: { draftId: draft.id } });
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível selecionar o horário.'); }
     finally { setSaving(false); }
